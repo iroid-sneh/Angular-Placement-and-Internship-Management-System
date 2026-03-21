@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx @angular/cli@17 new placement-app --routing --style=css --skip-git --skip-tests)",
+      "Bash(npm list:*)",
+      "Bash(where ng:*)",
+      "Bash(ng new:*)",
+      "Bash(npx ng:*)"
+    ]
+  }
+}
