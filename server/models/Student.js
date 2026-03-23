@@ -2,34 +2,52 @@ const mongoose = require('mongoose');
 
 const studentSchema = new mongoose.Schema(
   {
-    name: {
-      type: String,
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       required: true,
+      unique: true,
     },
-    email: {
+    enrollmentNumber: {
       type: String,
       required: true,
       unique: true,
+      trim: true,
     },
     department: {
       type: String,
       required: true,
+      trim: true,
     },
-    year: {
-      type: Number,
+    yearOrSemester: {
+      type: String,
       required: true,
+      trim: true,
+    },
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
     },
     cgpa: {
       type: Number,
       required: true,
+      min: 0,
+      max: 10,
     },
-    resume: {
-      type: String,
-      default: null,
+    backlogs: {
+      type: Number,
+      required: true,
+      min: 0,
     },
-    resumeOriginalName: {
+    skills: {
       type: String,
-      default: null,
+      required: true,
+      trim: true,
+    },
+    resumeUrl: {
+      type: String,
+      default: '',
     },
   },
   {

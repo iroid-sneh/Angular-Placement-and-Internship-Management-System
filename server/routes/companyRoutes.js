@@ -1,11 +1,23 @@
 const express = require('express');
 const router = express.Router();
-const { getAll, getById, create, update, remove } = require('../controllers/companyController');
+const { auth, authorize } = require('../middleware/auth');
+const {
+  createCompanyJob,
+  getCompanyJobs,
+  updateCompanyJob,
+  deleteCompanyJob,
+  getCompanyApplicants,
+  updateCompanyApplicantStatus,
+} = require('../controllers/companyController');
 
-router.get('/', getAll);
-router.get('/:id', getById);
-router.post('/', create);
-router.put('/:id', update);
-router.delete('/:id', remove);
+router.use(auth, authorize('company'));
+
+router.post("/jobs", createCompanyJob);
+router.get("/jobs", getCompanyJobs);
+router.put("/jobs/:id", updateCompanyJob);
+router.delete("/jobs/:id", deleteCompanyJob);
+
+router.get("/applicants", getCompanyApplicants);
+router.put("/applicants/:id/status", updateCompanyApplicantStatus);
 
 module.exports = router;

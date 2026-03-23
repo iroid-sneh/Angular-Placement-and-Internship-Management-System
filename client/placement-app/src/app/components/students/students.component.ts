@@ -1,219 +1,186 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { StudentService, Student } from '../../services/student.service';
+import { RouterLink } from '@angular/router';
+import { AdminService } from '../../services/admin.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-students',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, RouterLink],
   template: `
-    <div class="container">
-      <h2>Student Management</h2>
+    <!-- Top Navigation -->
+    <nav class="glass-panel nav-header">
+      <div class="container nav-content">
+        <div class="logo">PIMS Admin</div>
+        <div class="nav-links">
+          <a routerLink="/admin/dashboard" class="nav-link">Dashboard</a>
+          <a routerLink="/admin/students" class="nav-link active">Students</a>
+          <a routerLink="/admin/companies" class="nav-link">Companies</a>
+          <a routerLink="/admin/jobs" class="nav-link">Jobs</a>
+          <a routerLink="/admin/applications" class="nav-link">Applications</a>
+          <button (click)="logout()" class="btn-secondary btn-sm">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container main-content" *ngIf="!loading">
+      <div class="flex-between align-center mb-4">
+        <h1 class="page-title">Manage Students</h1>
+      </div>
 
       <div class="message success" *ngIf="successMsg">{{ successMsg }}</div>
       <div class="message error" *ngIf="errorMsg">{{ errorMsg }}</div>
 
-      <div class="form-section">
-        <h3>{{ editMode ? 'Edit Student' : 'Add Student' }}</h3>
-        <form (ngSubmit)="onSubmit()">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Name *</label>
-              <input type="text" [(ngModel)]="student.name" name="name" required (input)="student.name = sanitizeText(student.name)" maxlength="100">
-            </div>
-            <div class="form-group">
-              <label>Email *</label>
-              <input type="email" [(ngModel)]="student.email" name="email" required pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}">
-            </div>
-            <div class="form-group">
-              <label>Department *</label>
-              <input type="text" [(ngModel)]="student.department" name="department" required (input)="student.department = sanitizeText(student.department)" maxlength="100">
-            </div>
-            <div class="form-group">
-              <label>Year *</label>
-              <input type="number" [(ngModel)]="student.year" name="year" required min="1" max="4" (keypress)="allowOnlyIntegers($event)">
-            </div>
-            <div class="form-group">
-              <label>CGPA *</label>
-              <input type="number" [(ngModel)]="student.cgpa" name="cgpa" required min="0" max="10" step="0.01" (keypress)="allowOnlyNumbers($event)">
-            </div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">{{ editMode ? 'Update' : 'Add' }} Student</button>
-            <button type="button" class="btn btn-secondary" *ngIf="editMode" (click)="cancelEdit()">Cancel</button>
-          </div>
-        </form>
+      <div class="glass-panel section-card">
+        <div class="section-header">
+          <h2 class="section-title">Registered Students</h2>
+        </div>
+        
+        <div class="table-container" *ngIf="students.length > 0">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Registration ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Year</th>
+                <th>CGPA</th>
+                <th>Resume</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of students">
+                <td class="font-mono text-xs text-muted">{{ s.email || s.user?.email || 'N/A' }}</td>
+                <td class="font-semibold">{{ s.name }}</td>
+                <td>{{ s.department }}</td>
+                <td>{{ s.year }}</td>
+                <td>
+                  <span class="badge" [ngClass]="s.cgpa >= 7.5 ? 'badge-teal' : (s.cgpa >= 6.0 ? 'badge-orange' : 'badge-danger')">
+                    {{ s.cgpa }}
+                  </span>
+                </td>
+                <td>
+                  <a *ngIf="s.resume" [href]="'http://localhost:5000/uploads/resumes/' + s.resume" target="_blank" class="link-primary text-sm font-semibold">View PDF</a>
+                  <span *ngIf="!s.resume" class="text-muted text-sm">Not provided</span>
+                </td>
+                <td>
+                  <div class="action-btns">
+                    <button class="btn-sm btn-delete" (click)="onDelete(s._id)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div *ngIf="students.length === 0" class="empty-state text-muted text-center py-5">
+          <p>No students registered yet.</p>
+        </div>
       </div>
-
-      <div class="table-section">
-        <h3>Student List</h3>
-        <table *ngIf="students.length > 0">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Department</th>
-              <th>Year</th>
-              <th>CGPA</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let s of students">
-              <td>{{ s.name }}</td>
-              <td>{{ s.email }}</td>
-              <td>{{ s.department }}</td>
-              <td>{{ s.year }}</td>
-              <td>{{ s.cgpa }}</td>
-              <td>
-                <button class="btn btn-sm btn-edit" (click)="onEdit(s)">Edit</button>
-                <button class="btn btn-sm btn-delete" (click)="onDelete(s._id!)">Delete</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p *ngIf="students.length === 0">No students found.</p>
-      </div>
+    </div>
+    
+    <div *ngIf="loading" class="loading-state text-center py-5 mt-5">
+      <div class="spinner"></div>
+      <p>Loading Students...</p>
     </div>
   `,
   styles: [`
-    .container { padding: 20px; }
-    h2 { color: #2c3e50; margin-bottom: 20px; }
-    h3 { color: #34495e; margin-bottom: 15px; }
-    .message { padding: 10px 15px; border-radius: 4px; margin-bottom: 15px; }
-    .success { background: #d4edda; color: #155724; }
-    .error { background: #f8d7da; color: #721c24; }
-    .form-section { background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 20px; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-    .form-group { display: flex; flex-direction: column; }
-    .form-group label { font-weight: bold; margin-bottom: 5px; color: #555; }
-    .form-group input { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
-    .form-actions { margin-top: 15px; display: flex; gap: 10px; }
-    .btn { padding: 8px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
-    .btn-primary { background: #3498db; color: #fff; }
-    .btn-primary:hover { background: #2980b9; }
-    .btn-secondary { background: #95a5a6; color: #fff; }
-    .btn-secondary:hover { background: #7f8c8d; }
-    .btn-sm { padding: 4px 12px; font-size: 12px; }
-    .btn-edit { background: #f39c12; color: #fff; }
-    .btn-edit:hover { background: #e67e22; }
-    .btn-delete { background: #e74c3c; color: #fff; margin-left: 5px; }
-    .btn-delete:hover { background: #c0392b; }
-    .table-section { background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; }
-    th { background: #f8f9fa; font-weight: bold; color: #555; }
-    tr:hover { background: #f5f5f5; }
+    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
+    .nav-content { display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); letter-spacing: -0.5px; }
+    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+    .nav-link { font-weight: 500; color: var(--text-secondary); }
+    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
+    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
+
+    .main-content { padding-bottom: 5rem; }
+    .flex-between { display: flex; justify-content: space-between; }
+    .align-center { align-items: center; }
+    .mb-4 { margin-bottom: 1.5rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-xs { font-size: 0.75rem; }
+    .text-muted { color: var(--text-muted); }
+    .font-mono { font-family: monospace; }
+    .link-primary { color: var(--accent-primary); text-decoration: none; font-weight: 600; }
+    .link-primary:hover { text-decoration: underline; }
+
+    .section-card { padding: 1.5rem; margin-bottom: 2rem; }
+    .section-header { margin-bottom: 1.5rem; }
+    .section-title { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); }
+
+    .message { padding: 10px 15px; border-radius: var(--radius-md); margin-bottom: 1.5rem; font-size: 0.9rem; }
+    .success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .table-container { overflow-x: auto; }
+    .table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .table th { text-align: left; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 500; font-size: 0.875rem; }
+    .table td { padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-primary); font-size: 0.9rem; }
+    .table tbody tr:hover td { background: rgba(255,255,255,0.02); }
+    
+    .font-semibold { font-weight: 600; }
+    
+    .badge { padding: 0.25rem 0.6rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; }
+    .badge-teal { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+    .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .badge-orange { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    
+    .action-btns { display: flex; gap: 0.5rem; }
+    .btn-delete { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: none; padding: 0.3rem 0.8rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.75rem; cursor: pointer; transition: 0.2s; }
+    .btn-delete:hover { background: var(--danger); color: white; }
+
+    .loading-state { color: var(--text-muted); }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
   `]
 })
 export class StudentsComponent implements OnInit {
-  students: Student[] = [];
-  student: Student = { name: '', email: '', department: '', year: 1, cgpa: 0 };
-  editMode = false;
-  editId = '';
+  students: any[] = [];
+  loading = true;
   successMsg = '';
   errorMsg = '';
 
-  constructor(private studentService: StudentService) {}
+  constructor(
+    private adminService: AdminService,
+    private authService: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.loadStudents();
   }
 
   loadStudents(): void {
-    this.studentService.getAll().subscribe({
-      next: (data) => this.students = data,
-      error: (err) => this.showError('Failed to load students')
+    this.adminService.getStudents().subscribe({
+      next: (res: any) => {
+        this.students = Array.isArray(res) ? res : res.students || [];
+        this.loading = false;
+      },
+      error: () => {
+        this.errorMsg = 'Failed to load students';
+        this.loading = false;
+      }
     });
   }
 
-  onSubmit(): void {
-    if (!this.student.name?.trim() || !this.student.email?.trim() || !this.student.department?.trim()) {
-      this.showError('Please fill all required fields');
-      return;
-    }
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(this.student.email)) {
-      this.showError('Please enter a valid email address');
-      return;
-    }
-    if (this.student.year < 1 || this.student.year > 4 || !Number.isInteger(this.student.year)) {
-      this.showError('Year must be an integer between 1 and 4');
-      return;
-    }
-    if (this.student.cgpa < 0 || this.student.cgpa > 10) {
-      this.showError('CGPA must be between 0 and 10');
-      return;
-    }
-    this.student.name = this.student.name.trim();
-    this.student.email = this.student.email.trim().toLowerCase();
-    this.student.department = this.student.department.trim();
-    if (this.editMode) {
-      this.studentService.update(this.editId, this.student).subscribe({
-        next: () => { this.showSuccess('Student updated successfully'); this.resetForm(); this.loadStudents(); },
-        error: (err) => this.showError(err.error?.message || 'Failed to update student')
-      });
-    } else {
-      this.studentService.create(this.student).subscribe({
-        next: () => { this.showSuccess('Student added successfully'); this.resetForm(); this.loadStudents(); },
-        error: (err) => this.showError(err.error?.message || 'Failed to add student')
-      });
-    }
-  }
-
-  onEdit(s: Student): void {
-    this.editMode = true;
-    this.editId = s._id!;
-    this.student = { name: s.name, email: s.email, department: s.department, year: s.year, cgpa: s.cgpa };
-  }
-
   onDelete(id: string): void {
-    if (confirm('Are you sure you want to delete this student?')) {
-      this.studentService.delete(id).subscribe({
-        next: () => { this.showSuccess('Student deleted successfully'); this.loadStudents(); },
-        error: () => this.showError('Failed to delete student')
+    if (confirm('Are you sure you want to permanently remove this student account?')) {
+      this.adminService.deleteStudent(id).subscribe({
+        next: () => {
+          this.successMsg = 'Student deleted successfully';
+          setTimeout(() => this.successMsg = '', 3000);
+          this.loadStudents();
+        },
+        error: (err: any) => {
+          this.errorMsg = err.error?.message || 'Failed to delete student';
+          setTimeout(() => this.errorMsg = '', 3000);
+        }
       });
     }
   }
 
-  cancelEdit(): void {
-    this.resetForm();
-  }
-
-  resetForm(): void {
-    this.student = { name: '', email: '', department: '', year: 1, cgpa: 0 };
-    this.editMode = false;
-    this.editId = '';
-  }
-
-  showSuccess(msg: string): void {
-    this.successMsg = msg;
-    this.errorMsg = '';
-    setTimeout(() => this.successMsg = '', 3000);
-  }
-
-  showError(msg: string): void {
-    this.errorMsg = msg;
-    this.successMsg = '';
-    setTimeout(() => this.errorMsg = '', 3000);
-  }
-
-  allowOnlyIntegers(event: KeyboardEvent): void {
-    const char = event.key;
-    if (!/[0-9]/.test(char)) {
-      event.preventDefault();
-    }
-  }
-
-  allowOnlyNumbers(event: KeyboardEvent): void {
-    const char = event.key;
-    if (!/[0-9.]/.test(char)) {
-      event.preventDefault();
-    }
-  }
-
-  sanitizeText(value: string): string {
-    return value.replace(/[<>]/g, '');
+  logout(): void {
+    this.authService.logout();
   }
 }

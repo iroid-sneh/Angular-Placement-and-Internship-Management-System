@@ -1,182 +1,222 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { AuthService } from '../../services/auth.service';
-import { ApplicationService } from '../../services/application.service';
+import { forkJoin } from 'rxjs';
+import { AuthService, AuthUser } from '../../services/auth.service';
+import { CompanyService } from '../../services/company.service';
 
 @Component({
   selector: 'app-company-dashboard',
   standalone: true,
   imports: [CommonModule, RouterLink],
   template: `
-    <div class="dashboard">
-      <h2>{{ data?.company?.name || 'Company' }} Dashboard</h2>
-      <div class="info-bar">
-        <span><strong>HR:</strong> {{ data?.company?.hrName }}</span>
-        <span><strong>Location:</strong> {{ data?.company?.location }}</span>
-        <span><strong>Email:</strong> {{ data?.company?.email }}</span>
-      </div>
-
-      <div class="cards">
-        <div class="card card-jobs" routerLink="/company/jobs">
-          <h3>Posted Jobs</h3>
-          <p class="count">{{ data?.totalJobs || 0 }}</p>
-          <span class="card-action">Manage Jobs</span>
+    <!-- Top Navigation -->
+    <nav class="glass-panel nav-header">
+      <div class="container nav-content">
+        <div class="logo">PIMS Company</div>
+        <div class="nav-links">
+          <a routerLink="/company/dashboard" class="nav-link active">Dashboard</a>
+          <a routerLink="/company/company-jobs" class="nav-link">Jobs</a>
+          <a routerLink="/company/applicants" class="nav-link">Applicants</a>
+          <button (click)="logout()" class="btn-secondary btn-sm">Logout</button>
         </div>
-        <div class="card card-apps">
-          <h3>Total Applications</h3>
-          <p class="count">{{ data?.totalApplications || 0 }}</p>
-          <span class="card-action">View Below</span>
+      </div>
+    </nav>
+
+    <div class="container main-content" *ngIf="!loading">
+      <!-- Welcome Section -->
+      <div class="welcome-section glass-panel">
+        <div>
+          <h1 class="page-title">{{ user?.name || 'Company' }} Dashboard</h1>
+          <p class="text-muted">Manage your job postings and applicants efficiently.</p>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-primary" routerLink="/company/company-jobs">Post a New Job</button>
         </div>
       </div>
 
       <div class="message success" *ngIf="successMsg">{{ successMsg }}</div>
       <div class="message error" *ngIf="errorMsg">{{ errorMsg }}</div>
 
-      <div class="section" *ngIf="data?.applications?.length > 0">
-        <h3>Received Applications</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Student Name</th>
-              <th>Department</th>
-              <th>CGPA</th>
-              <th>Job Title</th>
-              <th>Resume</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let app of data.applications">
-              <td>{{ app.studentId?.name || 'N/A' }}</td>
-              <td>{{ app.studentId?.department || 'N/A' }}</td>
-              <td>{{ app.studentId?.cgpa || 'N/A' }}</td>
-              <td>{{ app.jobId?.title || 'N/A' }}</td>
-              <td>
-                <a *ngIf="app.studentId?.resume"
-                   [href]="'http://localhost:5000/uploads/resumes/' + app.studentId.resume"
-                   target="_blank" class="btn-resume">
-                  View Resume
-                </a>
-                <span *ngIf="!app.studentId?.resume" class="no-resume">Not uploaded</span>
-              </td>
-              <td>
-                <span class="status-badge"
-                  [class.status-pending]="app.status === 'pending'"
-                  [class.status-approved]="app.status === 'approved'"
-                  [class.status-rejected]="app.status === 'rejected'">
-                  {{ app.status || 'pending' }}
-                </span>
-              </td>
-              <td>
-                <div class="action-btns">
-                  <button class="btn btn-sm btn-approve"
-                    *ngIf="app.status !== 'approved'"
-                    (click)="updateStatus(app._id, 'approved')">
-                    Approve
-                  </button>
-                  <button class="btn btn-sm btn-reject"
-                    *ngIf="app.status !== 'rejected'"
-                    (click)="updateStatus(app._id, 'rejected')">
-                    Reject
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- Stats Row -->
+      <div class="stats-grid">
+        <div class="stat-card glass-panel border-purple">
+          <div class="stat-title">Posted Jobs</div>
+          <div class="stat-value text-purple">{{ jobs.length }}</div>
+        </div>
+        <div class="stat-card glass-panel border-teal">
+          <div class="stat-title">Total Applicants</div>
+          <div class="stat-value text-teal">{{ applicants.length }}</div>
+        </div>
       </div>
-      <div class="section" *ngIf="data?.applications?.length === 0">
-        <h3>Received Applications</h3>
-        <p class="empty">No applications received yet.</p>
+
+      <div class="content-grid">
+        <div class="main-column" style="grid-column: 1 / -1;">
+          <!-- Recent Applications -->
+          <div class="glass-panel section-card">
+            <div class="section-header">
+              <h2 class="section-title">Recent Applications</h2>
+              <a routerLink="/company/applicants" class="link-primary text-sm">View All Applicants</a>
+            </div>
+            
+            <div class="table-container" *ngIf="applicants.length > 0">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Job Title</th>
+                    <th>Applied On</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let app of applicants.slice(0, 5)">
+                    <td class="font-semibold">{{ app.student?.name || 'Unknown' }}</td>
+                    <td>{{ app.job?.title || 'Unknown' }}</td>
+                    <td class="text-muted">{{ app.createdAt | date:'mediumDate' }}</td>
+                    <td>
+                      <span class="badge" [ngClass]="{
+                        'badge-teal': app.status === 'Selected' || app.status === 'approved',
+                        'badge-orange': app.status === 'pending' || app.status === 'Applied',
+                        'badge-purple': app.status === 'Interview Scheduled',
+                        'badge-danger': app.status === 'Rejected'
+                      }">{{ app.status }}</span>
+                    </td>
+                    <td>
+                      <div class="action-btns">
+                        <button class="btn-sm btn-approve" *ngIf="app.status !== 'Selected'" (click)="updateStatus(app._id, 'Selected')">Accept</button>
+                        <button class="btn-sm btn-reject" *ngIf="app.status !== 'Rejected'" (click)="updateStatus(app._id, 'Rejected')">Reject</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div *ngIf="applicants.length === 0" class="empty-state text-muted text-center py-4">
+              No applications received yet.
+            </div>
+          </div>
+        </div>
       </div>
+    </div>
+    
+    <div *ngIf="loading" class="loading-state text-center py-5 mt-5">
+      <div class="spinner"></div>
+      <p>Loading Dashboard...</p>
     </div>
   `,
   styles: [`
-    .dashboard { padding: 30px; }
-    h2 { color: #2c3e50; margin: 0 0 10px; }
-    .info-bar { display: flex; gap: 25px; color: #7f8c8d; margin-bottom: 25px; font-size: 14px; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; margin-bottom: 20px; }
-    .card {
-      background: #fff; border-radius: 12px; padding: 25px; text-align: center;
-      cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
-    .card h3 { margin: 0 0 8px; color: #555; font-size: 14px; text-transform: uppercase; }
-    .count { font-size: 36px; font-weight: bold; margin: 0 0 8px; }
-    .card-jobs .count { color: #f39c12; }
-    .card-apps .count { color: #9b59b6; }
-    .card-action { font-size: 12px; color: #3498db; }
-    .message { padding: 10px 15px; border-radius: 4px; margin-bottom: 15px; }
-    .success { background: #d4edda; color: #155724; }
-    .error { background: #f8d7da; color: #721c24; }
-    .section { background: #fff; padding: 20px; border-radius: 12px; }
-    .section h3 { color: #2c3e50; margin: 0 0 15px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; }
-    th { background: #f8f9fa; font-weight: 600; color: #555; }
-    tr:hover { background: #f5f5f5; }
-    .btn-resume {
-      background: #3498db; color: #fff; padding: 4px 12px; border-radius: 4px;
-      text-decoration: none; font-size: 12px; font-weight: 600;
-    }
-    .btn-resume:hover { background: #2980b9; }
-    .no-resume { color: #95a5a6; font-size: 12px; font-style: italic; }
-    .status-badge {
-      padding: 3px 10px; border-radius: 12px; font-size: 12px;
-      text-transform: capitalize; font-weight: 600;
-    }
-    .status-pending { background: #fff3cd; color: #856404; }
-    .status-approved { background: #d4edda; color: #155724; }
-    .status-rejected { background: #f8d7da; color: #721c24; }
-    .action-btns { display: flex; gap: 6px; }
-    .btn { border: none; border-radius: 4px; cursor: pointer; font-weight: 600; }
-    .btn-sm { padding: 4px 12px; font-size: 12px; }
-    .btn-approve { background: #27ae60; color: #fff; }
-    .btn-approve:hover { background: #219a52; }
-    .btn-reject { background: #e74c3c; color: #fff; }
-    .btn-reject:hover { background: #c0392b; }
-    .empty { color: #7f8c8d; }
+    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
+    .nav-content { display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); letter-spacing: -0.5px; }
+    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+    .nav-link { font-weight: 500; color: var(--text-secondary); }
+    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
+    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
+
+    .main-content { padding-bottom: 5rem; }
+    .welcome-section { display: flex; justify-content: space-between; align-items: center; padding: 2rem; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+    .text-muted { color: var(--text-muted); }
+    .action-buttons { display: flex; gap: 1rem; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .stat-card { padding: 1.5rem; border-top: 4px solid transparent; }
+    .stat-card.border-teal { border-top-color: var(--success); }
+    .stat-card.border-purple { border-top-color: var(--accent-primary); }
+    .stat-title { font-size: 0.9rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 0.5rem; }
+    .stat-value { font-size: 2.5rem; font-weight: 700; }
+    .text-teal { color: var(--success); }
+    .text-purple { color: var(--accent-primary); }
+
+    .section-card { padding: 1.5rem; margin-bottom: 2rem; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .section-title { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); }
+    .link-primary { color: var(--accent-primary); text-decoration: none; transition: var(--transition); }
+    .link-primary:hover { color: var(--accent-hover); text-decoration: underline; }
+    .text-sm { font-size: 0.875rem; }
+
+    .table-container { overflow-x: auto; }
+    .table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .table th { text-align: left; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 500; font-size: 0.875rem; }
+    .table td { padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-primary); font-size: 0.9rem; }
+    .table tbody tr:hover td { background: rgba(255,255,255,0.02); }
+    
+    .font-semibold { font-weight: 600; }
+    
+    .badge { padding: 0.25rem 0.6rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; }
+    .badge-teal { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+    .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .badge-orange { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .badge-purple { background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); }
+    
+    .action-btns { display: flex; gap: 0.5rem; }
+    .btn-approve { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+    .btn-approve:hover { background: var(--success); color: white; }
+    .btn-reject { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+    .btn-reject:hover { background: var(--danger); color: white; }
+
+    .message { padding: 10px 15px; border-radius: var(--radius-md); margin-bottom: 15px; font-size: 0.9rem; }
+    .success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .loading-state { color: var(--text-muted); }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
   `]
 })
 export class CompanyDashboardComponent implements OnInit {
-  data: any = null;
+  user: AuthUser | null = null;
+  jobs: any[] = [];
+  applicants: any[] = [];
+  loading = true;
   successMsg = '';
   errorMsg = '';
 
   constructor(
-    private http: HttpClient,
     private authService: AuthService,
-    private applicationService: ApplicationService
-  ) {}
+    private companyService: CompanyService
+  ) {
+    this.user = this.authService.getUser();
+  }
 
   ngOnInit(): void {
     this.loadDashboard();
   }
 
   loadDashboard(): void {
-    const user = this.authService.getUser();
-    if (user?.profileId) {
-      this.http.get(`http://localhost:5000/api/dashboard/company/${user.profileId}`).subscribe({
-        next: (data) => this.data = data,
-        error: (err) => console.error('Error loading dashboard', err)
-      });
-    }
+    forkJoin({
+      jobs: this.companyService.getJobs(),
+      applicants: this.companyService.getApplicants()
+    }).subscribe({
+      next: (res) => {
+        this.jobs = res.jobs || [];
+        this.applicants = res.applicants || [];
+        this.loading = false;
+      },
+      error: (err) => {
+        this.errorMsg = err.error?.message || 'Failed to load dashboard data';
+        this.loading = false;
+      }
+    });
   }
 
   updateStatus(appId: string, status: string): void {
-    this.applicationService.updateStatus(appId, status).subscribe({
+    this.companyService.updateApplicantStatus(appId, { status }).subscribe({
       next: () => {
-        this.successMsg = `Application ${status} successfully`;
+        this.successMsg = `Application marked as ${status}`;
         setTimeout(() => this.successMsg = '', 3000);
         this.loadDashboard();
       },
       error: (err) => {
-        this.errorMsg = err.error?.message || `Failed to ${status} application`;
+        this.errorMsg = err.error?.message || `Failed to update application`;
         setTimeout(() => this.errorMsg = '', 3000);
       }
     });
+  }
+
+  logout(): void {
+    this.authService.logout();
   }
 }

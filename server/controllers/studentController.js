@@ -1,132 +1,144 @@
 const Student = require('../models/Student');
+const Job = require('../models/Job');
+const Application = require('../models/Application');
+const Company = require('../models/Company');
+const fs = require('fs');
+const path = require('path');
 
-// GET all students
-const getAll = async (req, res) => {
+const getStudentProfile = async (req, res) => {
   try {
-    const students = await Student.find();
-    res.status(200).json(students);
+    const profile = await Student.findOne({ userId: req.user.id });
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Student profile not found' });
+    }
+    return res.status(200).json({ success: true, data: profile });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch profile', error: error.message });
   }
 };
 
-// GET student by ID
-const getById = async (req, res) => {
+const updateStudentProfile = async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
-    if (!student) {
-      return res.status(404).json({ message: 'Student not found' });
+    const { enrollmentNumber, department, yearOrSemester, phone, cgpa, skills } = req.body;
+    const profile = await Student.findOne({ userId: req.user.id });
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Student profile not found' });
     }
-    res.status(200).json(student);
+    if (enrollmentNumber !== undefined) profile.enrollmentNumber = enrollmentNumber;
+    if (department !== undefined) profile.department = department;
+    if (yearOrSemester !== undefined) profile.yearOrSemester = yearOrSemester;
+    if (phone !== undefined) profile.phone = phone;
+    if (cgpa !== undefined) profile.cgpa = cgpa;
+    if (skills !== undefined) profile.skills = skills;
+    await profile.save();
+    return res.status(200).json({ success: true, message: 'Profile updated successfully', data: profile });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to update profile', error: error.message });
   }
 };
 
-// POST create student
-const create = async (req, res) => {
+const uploadResume = async (req, res) => {
   try {
-    const { name, email, department, year, cgpa } = req.body;
-
-    if (!name || !email || !department || year === undefined || cgpa === undefined) {
-      return res.status(400).json({ message: 'All fields are required' });
+    const { resumeUrl } = req.body;
+    const fileResumeUrl = req.file ? `/resumes/${req.file.filename}` : '';
+    const finalResumeUrl = fileResumeUrl || resumeUrl;
+    if (!finalResumeUrl) {
+      return res.status(400).json({ success: false, message: 'Resume file or resumeUrl is required' });
     }
-
-    if (typeof name !== 'string' || name.trim().length === 0) {
-      return res.status(400).json({ message: 'Name must be a non-empty string' });
+    const profile = await Student.findOne({ userId: req.user.id });
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Student profile not found' });
     }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({ message: 'Invalid email format' });
-    }
-
-    const parsedYear = Number(year);
-    if (isNaN(parsedYear) || parsedYear < 1 || parsedYear > 4 || !Number.isInteger(parsedYear)) {
-      return res.status(400).json({ message: 'Year must be an integer between 1 and 4' });
-    }
-
-    const parsedCgpa = Number(cgpa);
-    if (isNaN(parsedCgpa) || parsedCgpa < 0 || parsedCgpa > 10) {
-      return res.status(400).json({ message: 'CGPA must be a number between 0 and 10' });
-    }
-
-    const student = new Student({
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      department: department.trim(),
-      year: parsedYear,
-      cgpa: parsedCgpa,
-    });
-    const savedStudent = await student.save();
-    res.status(201).json(savedStudent);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
-};
-
-// PUT update student
-const update = async (req, res) => {
-  try {
-    const { name, email, department, year, cgpa } = req.body;
-
-    if (!name || !email || !department || year === undefined || cgpa === undefined) {
-      return res.status(400).json({ message: 'All fields are required' });
-    }
-
-    if (typeof name !== 'string' || name.trim().length === 0) {
-      return res.status(400).json({ message: 'Name must be a non-empty string' });
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({ message: 'Invalid email format' });
-    }
-
-    const parsedYear = Number(year);
-    if (isNaN(parsedYear) || parsedYear < 1 || parsedYear > 4 || !Number.isInteger(parsedYear)) {
-      return res.status(400).json({ message: 'Year must be an integer between 1 and 4' });
-    }
-
-    const parsedCgpa = Number(cgpa);
-    if (isNaN(parsedCgpa) || parsedCgpa < 0 || parsedCgpa > 10) {
-      return res.status(400).json({ message: 'CGPA must be a number between 0 and 10' });
-    }
-
-    const student = await Student.findByIdAndUpdate(
-      req.params.id,
-      {
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        department: department.trim(),
-        year: parsedYear,
-        cgpa: parsedCgpa,
-      },
-      {
-        new: true,
-        runValidators: true,
+    if (profile.resumeUrl && profile.resumeUrl.startsWith('/resumes/')) {
+      const oldResumePath = path.join(__dirname, '../public', profile.resumeUrl.replace(/^\/+/, ''));
+      if (fs.existsSync(oldResumePath)) {
+        fs.unlinkSync(oldResumePath);
       }
-    );
-    if (!student) {
-      return res.status(404).json({ message: 'Student not found' });
     }
-    res.status(200).json(student);
+    profile.resumeUrl = finalResumeUrl;
+    await profile.save();
+    return res.status(200).json({ success: true, message: 'Resume updated successfully', data: profile });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to upload resume', error: error.message });
   }
 };
 
-// DELETE student
-const remove = async (req, res) => {
+const deleteResume = async (req, res) => {
   try {
-    const student = await Student.findByIdAndDelete(req.params.id);
-    if (!student) {
-      return res.status(404).json({ message: 'Student not found' });
+    const profile = await Student.findOne({ userId: req.user.id });
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Student profile not found' });
     }
-    res.status(200).json({ message: 'Student deleted successfully' });
+    if (profile.resumeUrl && profile.resumeUrl.startsWith('/resumes/')) {
+      const resumePath = path.join(__dirname, '../public', profile.resumeUrl.replace(/^\/+/, ''));
+      if (fs.existsSync(resumePath)) {
+        fs.unlinkSync(resumePath);
+      }
+    }
+    profile.resumeUrl = '';
+    await profile.save();
+    return res.status(200).json({ success: true, message: 'Resume deleted successfully', data: profile });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to delete resume', error: error.message });
   }
 };
 
-module.exports = { getAll, getById, create, update, remove };
+const browseJobs = async (req, res) => {
+  try {
+    const jobs = await Job.find({ status: 'Open' })
+      .populate('companyId', 'name location')
+      .sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, data: jobs });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to fetch jobs', error: error.message });
+  }
+};
+
+const applyToJob = async (req, res) => {
+  try {
+    const { jobId } = req.params;
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({ success: false, message: 'Job not found' });
+    }
+    if (job.status !== 'Open') {
+      return res.status(400).json({ success: false, message: 'Job is closed' });
+    }
+    const profile = await Student.findOne({ userId: req.user.id });
+    if (!profile || !profile.resumeUrl) {
+      return res.status(400).json({ success: false, message: 'Upload resume before applying' });
+    }
+    const existing = await Application.findOne({ studentId: req.user.id, jobId });
+    if (existing) {
+      return res.status(409).json({ success: false, message: 'Already applied for this job' });
+    }
+    const application = await Application.create({ studentId: req.user.id, jobId });
+    return res.status(201).json({ success: true, message: 'Application submitted successfully', data: application });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to apply for job', error: error.message });
+  }
+};
+
+const getMyApplications = async (req, res) => {
+  try {
+    const applications = await Application.find({ studentId: req.user.id })
+      .populate({
+        path: 'jobId',
+        populate: { path: 'companyId', model: Company, select: 'name' },
+      })
+      .sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, data: applications });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to fetch applications', error: error.message });
+  }
+};
+
+module.exports = {
+  getStudentProfile,
+  updateStudentProfile,
+  uploadResume,
+  deleteResume,
+  browseJobs,
+  applyToJob,
+  getMyApplications,
+};

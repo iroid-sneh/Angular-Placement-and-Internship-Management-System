@@ -1,205 +1,179 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { JobService, Job } from '../../services/job.service';
-import { CompanyService, Company } from '../../services/company.service';
+import { RouterLink } from '@angular/router';
+import { AdminService } from '../../services/admin.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-jobs',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, RouterLink],
   template: `
-    <div class="container">
-      <h2>Job Management</h2>
+    <!-- Top Navigation -->
+    <nav class="glass-panel nav-header">
+      <div class="container nav-content">
+        <div class="logo">PIMS Admin</div>
+        <div class="nav-links">
+          <a routerLink="/admin/dashboard" class="nav-link">Dashboard</a>
+          <a routerLink="/admin/students" class="nav-link">Students</a>
+          <a routerLink="/admin/companies" class="nav-link">Companies</a>
+          <a routerLink="/admin/jobs" class="nav-link active">Jobs</a>
+          <a routerLink="/admin/applications" class="nav-link">Applications</a>
+          <button (click)="logout()" class="btn-secondary btn-sm">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container main-content" *ngIf="!loading">
+      <div class="flex-between align-center mb-4">
+        <h1 class="page-title">All Job Postings</h1>
+      </div>
 
       <div class="message success" *ngIf="successMsg">{{ successMsg }}</div>
       <div class="message error" *ngIf="errorMsg">{{ errorMsg }}</div>
 
-      <div class="form-section">
-        <h3>{{ editMode ? 'Edit Job' : 'Create Job' }}</h3>
-        <form (ngSubmit)="onSubmit()">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Company *</label>
-              <select [(ngModel)]="job.companyId" name="companyId" required>
-                <option value="">Select Company</option>
-                <option *ngFor="let c of companies" [value]="c._id">{{ c.name }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Job Title *</label>
-              <input type="text" [(ngModel)]="job.title" name="title" required>
-            </div>
-            <div class="form-group">
-              <label>Type *</label>
-              <select [(ngModel)]="job.type" name="type" required>
-                <option value="">Select Type</option>
-                <option value="Job">Job</option>
-                <option value="Internship">Internship</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Package/Stipend *</label>
-              <input type="text" [(ngModel)]="job.packageOrStipend" name="packageOrStipend" required>
-            </div>
-            <div class="form-group full-width">
-              <label>Description *</label>
-              <textarea [(ngModel)]="job.description" name="description" rows="3" required></textarea>
-            </div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">{{ editMode ? 'Update' : 'Create' }} Job</button>
-            <button type="button" class="btn btn-secondary" *ngIf="editMode" (click)="cancelEdit()">Cancel</button>
-          </div>
-        </form>
+      <!-- Jobs List -->
+      <div class="glass-panel section-card">
+        <div class="section-header">
+          <h2 class="section-title">Platform Jobs Overview</h2>
+        </div>
+        
+        <div class="table-container" *ngIf="jobs.length > 0">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Company</th>
+                <th>Type</th>
+                <th>Package/Stipend</th>
+                <th>Posted On</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let j of jobs">
+                <td class="font-semibold">{{ j.title }}</td>
+                <td>{{ getCompanyName(j.companyId) }}</td>
+                <td>
+                  <span class="badge" [ngClass]="j.type === 'Job' ? 'badge-teal' : 'badge-purple'">{{ j.type }}</span>
+                </td>
+                <td>{{ j.packageOrStipend }}</td>
+                <td class="text-muted">{{ j.createdAt | date:'mediumDate' }}</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="btn-sm btn-delete" (click)="onDelete(j._id)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div *ngIf="jobs.length === 0" class="empty-state text-muted text-center py-5">
+          <p>No jobs posted on the platform yet.</p>
+        </div>
       </div>
-
-      <div class="table-section">
-        <h3>Job Listings</h3>
-        <table *ngIf="jobs.length > 0">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Company</th>
-              <th>Type</th>
-              <th>Package/Stipend</th>
-              <th>Description</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let j of jobs">
-              <td>{{ j.title }}</td>
-              <td>{{ getCompanyName(j.companyId) }}</td>
-              <td><span class="badge" [class.badge-job]="j.type === 'Job'" [class.badge-intern]="j.type === 'Internship'">{{ j.type }}</span></td>
-              <td>{{ j.packageOrStipend }}</td>
-              <td>{{ j.description | slice:0:50 }}{{ j.description.length > 50 ? '...' : '' }}</td>
-              <td>
-                <button class="btn btn-sm btn-edit" (click)="onEdit(j)">Edit</button>
-                <button class="btn btn-sm btn-delete" (click)="onDelete(j._id!)">Delete</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p *ngIf="jobs.length === 0">No jobs found.</p>
-      </div>
+    </div>
+    
+    <div *ngIf="loading" class="loading-state text-center py-5 mt-5">
+      <div class="spinner"></div>
+      <p>Loading Jobs Data...</p>
     </div>
   `,
   styles: [`
-    .container { padding: 20px; }
-    h2 { color: #2c3e50; margin-bottom: 20px; }
-    h3 { color: #34495e; margin-bottom: 15px; }
-    .message { padding: 10px 15px; border-radius: 4px; margin-bottom: 15px; }
-    .success { background: #d4edda; color: #155724; }
-    .error { background: #f8d7da; color: #721c24; }
-    .form-section { background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 20px; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-    .full-width { grid-column: 1 / -1; }
-    .form-group { display: flex; flex-direction: column; }
-    .form-group label { font-weight: bold; margin-bottom: 5px; color: #555; }
-    .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; font-family: inherit; }
-    .form-actions { margin-top: 15px; display: flex; gap: 10px; }
-    .btn { padding: 8px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
-    .btn-primary { background: #3498db; color: #fff; }
-    .btn-secondary { background: #95a5a6; color: #fff; }
-    .btn-sm { padding: 4px 12px; font-size: 12px; }
-    .btn-edit { background: #f39c12; color: #fff; }
-    .btn-delete { background: #e74c3c; color: #fff; margin-left: 5px; }
-    .badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; color: #fff; }
-    .badge-job { background: #27ae60; }
-    .badge-intern { background: #8e44ad; }
-    .table-section { background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; }
-    th { background: #f8f9fa; font-weight: bold; color: #555; }
-    tr:hover { background: #f5f5f5; }
+    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
+    .nav-content { display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); letter-spacing: -0.5px; }
+    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+    .nav-link { font-weight: 500; color: var(--text-secondary); }
+    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
+    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
+
+    .main-content { padding-bottom: 5rem; }
+    .flex-between { display: flex; justify-content: space-between; }
+    .align-center { align-items: center; }
+    .mb-4 { margin-bottom: 1.5rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-muted { color: var(--text-muted); }
+
+    .section-card { padding: 1.5rem; margin-bottom: 2rem; }
+    .section-header { margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    .section-title { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); }
+
+    .message { padding: 10px 15px; border-radius: var(--radius-md); margin-bottom: 1.5rem; font-size: 0.9rem; }
+    .success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .table-container { overflow-x: auto; }
+    .table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .table th { text-align: left; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 500; font-size: 0.875rem; }
+    .table td { padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-primary); font-size: 0.9rem; }
+    .table tbody tr:hover td { background: rgba(255,255,255,0.02); }
+    
+    .font-semibold { font-weight: 600; }
+    
+    .badge { padding: 0.25rem 0.6rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge-teal { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+    .badge-purple { background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); }
+    
+    .action-btns { display: flex; gap: 0.5rem; }
+    .btn-delete { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: none; padding: 0.3rem 0.8rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.75rem; cursor: pointer; transition: 0.2s; }
+    .btn-delete:hover { background: var(--danger); color: white; }
+
+    .loading-state { color: var(--text-muted); }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
   `]
 })
 export class JobsComponent implements OnInit {
-  jobs: Job[] = [];
-  companies: Company[] = [];
-  job: Job = { companyId: '', title: '', description: '', type: 'Job', packageOrStipend: '' };
-  editMode = false;
-  editId = '';
+  jobs: any[] = [];
+  loading = true;
   successMsg = '';
   errorMsg = '';
 
-  constructor(private jobService: JobService, private companyService: CompanyService) {}
+  constructor(
+    private adminService: AdminService,
+    private authService: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.loadJobs();
-    this.loadCompanies();
-  }
-
-  loadJobs(): void {
-    this.jobService.getAll().subscribe({
-      next: (data) => this.jobs = data,
-      error: () => this.showError('Failed to load jobs')
-    });
-  }
-
-  loadCompanies(): void {
-    this.companyService.getAll().subscribe({
-      next: (data) => this.companies = data,
-      error: () => this.showError('Failed to load companies')
-    });
   }
 
   getCompanyName(companyId: any): string {
-    if (typeof companyId === 'object' && companyId?.name) return companyId.name;
-    const company = this.companies.find(c => c._id === companyId);
-    return company ? company.name : 'Unknown';
+    return typeof companyId === 'object' && companyId ? companyId.name : 'Unknown';
   }
 
-  onSubmit(): void {
-    if (!this.job.companyId || !this.job.title || !this.job.description || !this.job.type || !this.job.packageOrStipend) {
-      this.showError('Please fill all required fields');
-      return;
-    }
-    if (this.editMode) {
-      this.jobService.update(this.editId, this.job).subscribe({
-        next: () => { this.showSuccess('Job updated successfully'); this.resetForm(); this.loadJobs(); },
-        error: (err) => this.showError(err.error?.message || 'Failed to update job')
-      });
-    } else {
-      this.jobService.create(this.job).subscribe({
-        next: () => { this.showSuccess('Job created successfully'); this.resetForm(); this.loadJobs(); },
-        error: (err) => this.showError(err.error?.message || 'Failed to create job')
-      });
-    }
-  }
-
-  onEdit(j: Job): void {
-    this.editMode = true;
-    this.editId = j._id!;
-    const companyId = typeof j.companyId === 'object' ? (j.companyId as any)._id : j.companyId;
-    this.job = { companyId, title: j.title, description: j.description, type: j.type, packageOrStipend: j.packageOrStipend };
+  loadJobs(): void {
+    this.adminService.getJobs().subscribe({
+      next: (res: any) => {
+        this.jobs = Array.isArray(res) ? res : res.jobs || [];
+        this.loading = false;
+      },
+      error: () => {
+        this.errorMsg = 'Failed to load jobs';
+        this.loading = false;
+      }
+    });
   }
 
   onDelete(id: string): void {
-    if (confirm('Are you sure you want to delete this job?')) {
-      this.jobService.delete(id).subscribe({
-        next: () => { this.showSuccess('Job deleted successfully'); this.loadJobs(); },
-        error: () => this.showError('Failed to delete job')
+    if (confirm('Are you sure you want to completely remove this job posting?')) {
+      this.adminService.deleteJob(id).subscribe({
+        next: () => {
+          this.successMsg = 'Job deleted successfully.';
+          setTimeout(() => this.successMsg = '', 3000);
+          this.loadJobs();
+        },
+        error: (err: any) => {
+          this.errorMsg = err.error?.message || 'Failed to delete job.';
+          setTimeout(() => this.errorMsg = '', 3000);
+        }
       });
     }
   }
 
-  cancelEdit(): void { this.resetForm(); }
-
-  resetForm(): void {
-    this.job = { companyId: '', title: '', description: '', type: 'Job', packageOrStipend: '' };
-    this.editMode = false;
-    this.editId = '';
-  }
-
-  showSuccess(msg: string): void {
-    this.successMsg = msg; this.errorMsg = '';
-    setTimeout(() => this.successMsg = '', 3000);
-  }
-
-  showError(msg: string): void {
-    this.errorMsg = msg; this.successMsg = '';
-    setTimeout(() => this.errorMsg = '', 3000);
+  logout(): void {
+    this.authService.logout();
   }
 }

@@ -4,7 +4,7 @@ const applicationSchema = new mongoose.Schema(
   {
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Student',
+      ref: 'User',
       required: true,
     },
     jobId: {
@@ -12,19 +12,27 @@ const applicationSchema = new mongoose.Schema(
       ref: 'Job',
       required: true,
     },
-    appliedDate: {
-      type: Date,
-      default: Date.now,
-    },
     status: {
       type: String,
-      enum: ['pending', 'approved', 'rejected'],
-      default: 'pending',
+      enum: [
+        'Applied',
+        'Shortlisted',
+        'Interview Scheduled',
+        'Selected',
+        'Rejected',
+      ],
+      default: 'Applied',
+    },
+    interviewDate: {
+      type: Date,
+      default: null,
     },
   },
   {
     timestamps: true,
   }
 );
+
+applicationSchema.index({ studentId: 1, jobId: 1 }, { unique: true });
 
 module.exports = mongoose.model('Application', applicationSchema);

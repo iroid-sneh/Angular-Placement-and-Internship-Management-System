@@ -1,39 +1,51 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
+import { ApiResponse } from './auth.service';
 
-export interface Student {
+export interface StudentProfile {
   _id?: string;
-  name: string;
-  email: string;
+  userId: string;
+  enrollmentNumber: string;
   department: string;
   year: number;
+  phone: string;
   cgpa: number;
+  skills: string[];
+  resumeUrl: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class StudentService {
-  private apiUrl = 'http://localhost:5000/api/students';
+  private apiUrl = 'http://localhost:5000/api/student';
 
   constructor(private http: HttpClient) {}
 
-  getAll(): Observable<Student[]> {
-    return this.http.get<Student[]>(this.apiUrl);
+  getProfile(): Observable<StudentProfile> {
+    return this.http.get<ApiResponse<StudentProfile>>(`${this.apiUrl}/profile`).pipe(map(res => res.data));
   }
 
-  getById(id: string): Observable<Student> {
-    return this.http.get<Student>(`${this.apiUrl}/${id}`);
+  updateProfile(data: Partial<StudentProfile>): Observable<StudentProfile> {
+    return this.http.put<ApiResponse<StudentProfile>>(`${this.apiUrl}/profile`, data).pipe(map(res => res.data));
   }
 
-  create(student: Student): Observable<Student> {
-    return this.http.post<Student>(this.apiUrl, student);
+  uploadResume(formData: FormData): Observable<StudentProfile> {
+    return this.http.post<ApiResponse<StudentProfile>>(`${this.apiUrl}/resume`, formData).pipe(map(res => res.data));
   }
 
-  update(id: string, student: Student): Observable<Student> {
-    return this.http.put<Student>(`${this.apiUrl}/${id}`, student);
+  deleteResume(): Observable<StudentProfile> {
+    return this.http.delete<ApiResponse<StudentProfile>>(`${this.apiUrl}/resume`).pipe(map(res => res.data));
   }
 
-  delete(id: string): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`);
+  browseJobs(): Observable<any[]> {
+    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/jobs`).pipe(map(res => res.data));
+  }
+
+  applyToJob(jobId: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/apply/${jobId}`, {}).pipe(map(res => res.data));
+  }
+
+  getMyApplications(): Observable<any[]> {
+    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/applications`).pipe(map(res => res.data));
   }
 }

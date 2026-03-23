@@ -1,18 +1,26 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject, tap } from 'rxjs';
+import { Observable, BehaviorSubject, tap, map } from 'rxjs';
 import { Router } from '@angular/router';
 
 export interface AuthUser {
   id: string;
   email: string;
+  name: string;
   role: 'admin' | 'student' | 'company';
+  isActive: boolean;
   profileId?: string;
 }
 
-export interface AuthResponse {
+export interface AuthData {
   token: string;
   user: AuthUser;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message?: string;
+  data: T;
 }
 
 export interface RegisterData {
@@ -20,11 +28,7 @@ export interface RegisterData {
   password: string;
   role: string;
   name?: string;
-  department?: string;
-  year?: number;
-  cgpa?: number;
-  hrName?: string;
-  location?: string;
+  enrollmentNumber?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -40,24 +44,19 @@ export class AuthService {
     }
   }
 
-  login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, password }).pipe(
-      tap(res => {
-        localStorage.setItem('token', res.token);
-        localStorage.setItem('user', JSON.stringify(res.user));
-        this.currentUserSubject.next(res.user);
+  login(email: string, password: string): Observable<AuthData> {
+    return this.http.post<ApiResponse<AuthData>>(`${this.apiUrl}/login`, { email, password }).pipe(
+      map(res => res.data),
+      tap(data => {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        this.currentUserSubject.next(data.user);
       })
     );
   }
 
-  register(data: RegisterData): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, data).pipe(
-      tap(res => {
-        localStorage.setItem('token', res.token);
-        localStorage.setItem('user', JSON.stringify(res.user));
-        this.currentUserSubject.next(res.user);
-      })
-    );
+  register(data: RegisterData): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/register`, data);
   }
 
   logout(): void {
