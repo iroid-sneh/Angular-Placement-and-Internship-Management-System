@@ -93,4 +93,15 @@ export class AuthService {
   getRole(): string | null {
     return this.getUser()?.role || null;
   }
+
+  updateCurrentUser(patch: Partial<AuthUser>): void {
+    const currentUser = this.getUser();
+    if (!currentUser) {
+      return;
+    }
+
+    const updatedUser = { ...currentUser, ...patch };
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    this.currentUserSubject.next(updatedUser);
+  }
 }

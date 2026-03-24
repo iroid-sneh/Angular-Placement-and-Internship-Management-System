@@ -1,29 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { AuthService, AuthUser } from '../../services/auth.service';
+import { AuthUser } from '../../services/auth.service';
 import { AdminService } from '../../services/admin.service';
+import { AdminNavbarComponent } from '../shared/admin-navbar.component';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, AdminNavbarComponent],
   template: `
-    <!-- Top Navigation -->
-    <nav class="glass-panel nav-header">
-      <div class="container nav-content">
-        <div class="logo">PIMS Admin</div>
-        <div class="nav-links">
-          <a routerLink="/admin/dashboard" class="nav-link active">Dashboard</a>
-          <a routerLink="/admin/students" class="nav-link">Students</a>
-          <a routerLink="/admin/companies" class="nav-link">Companies</a>
-          <a routerLink="/admin/jobs" class="nav-link">Jobs</a>
-          <a routerLink="/admin/applications" class="nav-link">Applications</a>
-          <a routerLink="/admin/reports" class="nav-link">Reports</a>
-          <button (click)="logout()" class="btn-secondary btn-sm">Logout</button>
-        </div>
-      </div>
-    </nav>
+    <app-admin-navbar></app-admin-navbar>
 
     <div class="container main-content" *ngIf="!loading">
       <!-- Welcome Section -->
@@ -78,14 +65,6 @@ import { AdminService } from '../../services/admin.service';
     </div>
   `,
   styles: [`
-    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
-    .nav-content { display: flex; justify-content: space-between; align-items: center; }
-    .logo { font-size: 1.5rem; font-weight: 700; color: var(--danger); letter-spacing: -0.5px; }
-    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
-    .nav-link { font-weight: 500; color: var(--text-secondary); }
-    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
-    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
-
     .main-content { padding-bottom: 5rem; }
     .welcome-section { display: flex; justify-content: space-between; align-items: center; padding: 2rem; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
     .text-muted { color: var(--text-muted); }
@@ -124,10 +103,10 @@ export class AdminDashboardComponent implements OnInit {
   loading = true;
 
   constructor(
-    private authService: AuthService,
     private adminService: AdminService
   ) {
-    this.user = this.authService.getUser();
+    const stored = localStorage.getItem('user');
+    this.user = stored ? JSON.parse(stored) : null;
   }
 
   ngOnInit(): void {
@@ -141,9 +120,5 @@ export class AdminDashboardComponent implements OnInit {
         this.loading = false;
       }
     });
-  }
-
-  logout(): void {
-    this.authService.logout();
   }
 }

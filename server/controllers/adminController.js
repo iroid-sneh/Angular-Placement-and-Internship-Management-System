@@ -3,6 +3,8 @@ const Student = require('../models/Student');
 const Company = require('../models/Company');
 const Job = require('../models/Job');
 const Application = require('../models/Application');
+const { buildApplicationViews } = require('../utils/applicationView');
+const { closeExpiredJobs } = require('../utils/jobStatus');
 
 const getStudents = async (req, res) => {
   try {
@@ -146,6 +148,7 @@ const createJob = async (req, res) => {
 
 const getJobs = async (req, res) => {
   try {
+    await closeExpiredJobs();
     const jobs = await Job.find({}).populate('companyId', 'name').sort({ createdAt: -1 });
     return res.status(200).json({ success: true, data: jobs });
   } catch (error) {
@@ -190,14 +193,16 @@ const deleteJob = async (req, res) => {
 
 const getApplications = async (req, res) => {
   try {
+    await closeExpiredJobs();
     const applications = await Application.find({})
       .populate('studentId', 'name email')
       .populate({
         path: 'jobId',
-        populate: { path: 'companyId', select: 'name' },
+        populate: { path: 'companyId', select: 'name email location hrName phone' },
       })
       .sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, data: applications });
+    const normalizedApplications = await buildApplicationViews(applications);
+    return res.status(200).json({ success: true, data: normalizedApplications });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to fetch applications', error: error.message });
   }

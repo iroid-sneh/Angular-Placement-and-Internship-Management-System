@@ -309,7 +309,7 @@ export class StudentDashboardComponent implements OnInit {
   }
 
   get offersCount(): number {
-    return this.applications.filter(a => a.status === 'Selected').length;
+    return this.applications.filter(a => a.status === 'Accepted' || a.status === 'Selected').length;
   }
 
   get profileScore(): string {
@@ -348,7 +348,7 @@ export class StudentDashboardComponent implements OnInit {
         company,
         role: job?.title || '-',
         date: app.appliedAt || app.createdAt,
-        note: app.status,
+        note: app.status === 'Selected' ? 'Accepted' : app.status,
         statusClass
       };
     });

@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { auth, authorize } = require('../middleware/auth');
 const {
+  getCompanyProfile,
+  updateCompanyProfile,
   createCompanyJob,
   getCompanyJobs,
   updateCompanyJob,
@@ -11,6 +13,9 @@ const {
 } = require('../controllers/companyController');
 
 router.use(auth, authorize('company'));
+
+router.get("/profile", getCompanyProfile);
+router.put("/profile", updateCompanyProfile);
 
 router.post("/jobs", createCompanyJob);
 router.get("/jobs", getCompanyJobs);

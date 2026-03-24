@@ -27,6 +27,7 @@ import { StudentApplicationsComponent } from './components/student-applications/
 import { CompanyDashboardComponent } from './components/company-dashboard/company-dashboard.component';
 import { CompanyJobsComponent } from './components/company-jobs/company-jobs.component';
 import { CompanyApplicantsComponent } from './components/company-applicants/company-applicants.component';
+import { CompanyProfileComponent } from './components/company-profile/company-profile.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -59,6 +60,7 @@ export const routes: Routes = [
   { path: 'company/dashboard', component: CompanyDashboardComponent, canActivate: [authGuard], data: { roles: ['company'] } },
   { path: 'company/company-jobs', component: CompanyJobsComponent, canActivate: [authGuard], data: { roles: ['company'] } },
   { path: 'company/applicants', component: CompanyApplicantsComponent, canActivate: [authGuard], data: { roles: ['company'] } },
+  { path: 'company/profile', component: CompanyProfileComponent, canActivate: [authGuard], data: { roles: ['company'] } },
 
   { path: '**', redirectTo: '/login' },
 ];

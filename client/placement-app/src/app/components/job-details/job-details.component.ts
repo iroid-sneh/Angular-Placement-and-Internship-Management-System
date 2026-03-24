@@ -238,7 +238,7 @@ export class JobDetailsComponent implements OnInit {
     this.studentService.getMyApplications().subscribe({
       next: (res: any) => {
         const apps = Array.isArray(res) ? res : res.applications || [];
-        this.alreadyApplied = apps.some((app: any) => app.job?._id === this.jobId || app.job === this.jobId);
+        this.alreadyApplied = apps.some((app: any) => app.jobId?._id === this.jobId || app.jobId === this.jobId || app.job?._id === this.jobId || app.job === this.jobId);
         this.loading = false;
       },
       error: () => {

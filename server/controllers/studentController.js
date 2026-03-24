@@ -4,6 +4,7 @@ const Application = require('../models/Application');
 const Company = require('../models/Company');
 const fs = require('fs');
 const path = require('path');
+const { closeExpiredJobs } = require('../utils/jobStatus');
 
 const getStudentProfile = async (req, res) => {
   try {
@@ -93,6 +94,7 @@ const deleteResume = async (req, res) => {
 
 const browseJobs = async (req, res) => {
   try {
+    await closeExpiredJobs();
     const jobs = await Job.find({ status: 'Open' })
       .populate('companyId', 'name location')
       .sort({ createdAt: -1 });
@@ -104,6 +106,7 @@ const browseJobs = async (req, res) => {
 
 const applyToJob = async (req, res) => {
   try {
+    await closeExpiredJobs();
     const { jobId } = req.params;
     const job = await Job.findById(jobId);
     if (!job) {
@@ -129,6 +132,7 @@ const applyToJob = async (req, res) => {
 
 const getMyApplications = async (req, res) => {
   try {
+    await closeExpiredJobs();
     const applications = await Application.find({ studentId: req.user.id })
       .populate({
         path: 'jobId',

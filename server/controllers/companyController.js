@@ -1,6 +1,60 @@
 const Company = require('../models/Company');
 const Job = require('../models/Job');
 const Application = require('../models/Application');
+const User = require('../models/User');
+const { buildApplicationViews } = require('../utils/applicationView');
+const { closeExpiredJobs, validateFutureDeadline } = require('../utils/jobStatus');
+
+const allowedApplicationStatuses = [
+  'Applied',
+  'Shortlisted',
+  'Interview Scheduled',
+  'Accepted',
+  'Selected',
+  'Rejected',
+];
+
+const getCompanyProfile = async (req, res) => {
+  try {
+    const company = await Company.findOne({ userId: req.user.id });
+    if (!company) {
+      return res.status(404).json({ success: false, message: 'Company profile not found' });
+    }
+
+    return res.status(200).json({ success: true, data: company });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to fetch company profile', error: error.message });
+  }
+};
+
+const updateCompanyProfile = async (req, res) => {
+  try {
+    const company = await Company.findOne({ userId: req.user.id });
+    if (!company) {
+      return res.status(404).json({ success: false, message: 'Company profile not found' });
+    }
+
+    const { name, hrName, phone, location } = req.body;
+    if (name !== undefined) company.name = name.trim();
+    if (hrName !== undefined) company.hrName = hrName.trim();
+    if (phone !== undefined) company.phone = phone.trim();
+    if (location !== undefined) company.location = location.trim();
+
+    await company.save();
+
+    if (name !== undefined) {
+      await User.findByIdAndUpdate(company.userId, { name: company.name });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Company profile updated successfully',
+      data: company,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to update company profile', error: error.message });
+  }
+};
 
 const getCompanyJobs = async (req, res) => {
   try {
@@ -8,6 +62,7 @@ const getCompanyJobs = async (req, res) => {
     if (!company) {
       return res.status(404).json({ success: false, message: 'Company profile not found' });
     }
+    await closeExpiredJobs({ companyId: company._id });
     const jobs = await Job.find({ companyId: company._id }).sort({ createdAt: -1 });
     return res.status(200).json({ success: true, data: jobs });
   } catch (error) {
@@ -21,12 +76,17 @@ const getCompanyApplicants = async (req, res) => {
     if (!company) {
       return res.status(404).json({ success: false, message: 'Company profile not found' });
     }
+    await closeExpiredJobs({ companyId: company._id });
     const jobs = await Job.find({ companyId: company._id }).select('_id');
     const applications = await Application.find({ jobId: { $in: jobs.map((job) => job._id) } })
       .populate('studentId', 'name email')
-      .populate('jobId', 'title')
+      .populate({
+        path: 'jobId',
+        populate: { path: 'companyId', select: 'name email location hrName phone' },
+      })
       .sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, data: applications });
+    const normalizedApplications = await buildApplicationViews(applications);
+    return res.status(200).json({ success: true, data: normalizedApplications });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to fetch applicants', error: error.message });
   }
@@ -42,6 +102,10 @@ const createCompanyJob = async (req, res) => {
     if (!title || !description || !type || !eligibility || !packageOrStipend || !lastDate) {
       return res.status(400).json({ success: false, message: 'All job fields are required' });
     }
+    const deadlineValidation = validateFutureDeadline(lastDate);
+    if (!deadlineValidation.valid) {
+      return res.status(400).json({ success: false, message: deadlineValidation.message });
+    }
     const job = await Job.create({
       companyId: company._id,
       title: title.trim(),
@@ -49,7 +113,7 @@ const createCompanyJob = async (req, res) => {
       type,
       eligibility: eligibility.trim(),
       packageOrStipend: packageOrStipend.trim(),
-      lastDate,
+      lastDate: deadlineValidation.deadline,
       status: status || 'Open',
       skills: skills || [],
     });
@@ -70,16 +134,34 @@ const updateCompanyJob = async (req, res) => {
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
-    const fields = ['title', 'description', 'type', 'eligibility', 'packageOrStipend', 'lastDate', 'status', 'skills'];
+
+    if (req.body.lastDate !== undefined) {
+      const deadlineValidation = validateFutureDeadline(req.body.lastDate);
+      if (!deadlineValidation.valid) {
+        return res.status(400).json({ success: false, message: deadlineValidation.message });
+      }
+      job.lastDate = deadlineValidation.deadline;
+    }
+
+    const fields = ['title', 'description', 'type', 'eligibility', 'packageOrStipend', 'status', 'skills'];
     fields.forEach((field) => {
       if (req.body[field] !== undefined) {
         if (typeof req.body[field] === 'string' && field !== 'skills' && field !== 'type' && field !== 'status') {
           job[field] = req.body[field].trim();
-        } else {
-          job[field] = req.body[field];
+          return;
         }
+
+        job[field] = req.body[field];
       }
     });
+
+    if (job.status === 'Open') {
+      const deadlineValidation = validateFutureDeadline(job.lastDate);
+      if (!deadlineValidation.valid) {
+        return res.status(400).json({ success: false, message: 'Expired jobs cannot be reopened. Please extend the deadline first.' });
+      }
+    }
+
     await job.save();
     return res.status(200).json({ success: true, data: job });
   } catch (error) {
@@ -123,10 +205,28 @@ const updateCompanyApplicantStatus = async (req, res) => {
       return res.status(403).json({ success: false, message: 'You are not allowed to update this application' });
     }
     if (status) {
+      if (!allowedApplicationStatuses.includes(status)) {
+        return res.status(400).json({ success: false, message: 'Invalid application status provided' });
+      }
       application.status = status;
     }
-    if (interviewDate !== undefined) {
-      application.interviewDate = interviewDate || null;
+    if (status === 'Interview Scheduled') {
+      if (!interviewDate) {
+        return res.status(400).json({ success: false, message: 'Interview date and time are required for interview scheduling' });
+      }
+
+      const parsedInterviewDate = new Date(interviewDate);
+      if (Number.isNaN(parsedInterviewDate.getTime())) {
+        return res.status(400).json({ success: false, message: 'Please provide a valid interview date and time' });
+      }
+
+      application.interviewDate = parsedInterviewDate;
+    } else if (interviewDate !== undefined) {
+      application.interviewDate = interviewDate ? new Date(interviewDate) : null;
+    }
+
+    if (status && status !== 'Interview Scheduled' && req.body.clearInterviewDate !== false) {
+      application.interviewDate = null;
     }
     await application.save();
     return res.status(200).json({ success: true, data: application });
@@ -136,6 +236,8 @@ const updateCompanyApplicantStatus = async (req, res) => {
 };
 
 module.exports = {
+  getCompanyProfile,
+  updateCompanyProfile,
   getCompanyJobs,
   getCompanyApplicants,
   createCompanyJob,

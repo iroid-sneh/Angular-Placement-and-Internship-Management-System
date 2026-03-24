@@ -44,6 +44,7 @@ import { AuthService } from '../../services/auth.service';
                 <th>Company</th>
                 <th>Type</th>
                 <th>Applied On</th>
+                <th>Interview Date</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -57,13 +58,18 @@ import { AuthService } from '../../services/auth.service';
                   </span>
                 </td>
                 <td class="text-muted">{{ (app.appliedAt || app.createdAt) | date:'mediumDate' }}</td>
+                <td class="text-muted">
+                  <span *ngIf="app.interviewDate">{{ app.interviewDate | date:'medium' }}</span>
+                  <span *ngIf="!app.interviewDate">-</span>
+                </td>
                 <td>
                   <span class="badge" [ngClass]="{
-                    'badge-teal': app.status === 'Selected',
+                    'badge-teal': app.status === 'Accepted' || app.status === 'Selected',
                     'badge-orange': app.status === 'pending' || app.status === 'Applied',
+                    'badge-purple': app.status === 'Shortlisted',
                     'badge-blue': app.status === 'Interview Scheduled',
                     'badge-danger': app.status === 'Rejected'
-                  }">{{ app.status }}</span>
+                  }">{{ getStatusLabel(app.status) }}</span>
                 </td>
               </tr>
             </tbody>
@@ -150,5 +156,9 @@ export class StudentApplicationsComponent implements OnInit {
 
   logout(): void {
     this.authService.logout();
+  }
+
+  getStatusLabel(status: string): string {
+    return status === 'Selected' ? 'Accepted' : status;
   }
 }

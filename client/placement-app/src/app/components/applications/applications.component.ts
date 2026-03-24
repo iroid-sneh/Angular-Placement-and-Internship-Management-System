@@ -1,28 +1,14 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { AdminService } from '../../services/admin.service';
-import { AuthService } from '../../services/auth.service';
+import { AdminNavbarComponent } from '../shared/admin-navbar.component';
 
 @Component({
   selector: 'app-applications',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, AdminNavbarComponent],
   template: `
-    <!-- Top Navigation -->
-    <nav class="glass-panel nav-header">
-      <div class="container nav-content">
-        <div class="logo">PIMS Admin</div>
-        <div class="nav-links">
-          <a routerLink="/admin/dashboard" class="nav-link">Dashboard</a>
-          <a routerLink="/admin/students" class="nav-link">Students</a>
-          <a routerLink="/admin/companies" class="nav-link">Companies</a>
-          <a routerLink="/admin/jobs" class="nav-link">Jobs</a>
-          <a routerLink="/admin/applications" class="nav-link active">Applications</a>
-          <button (click)="logout()" class="btn-secondary btn-sm">Logout</button>
-        </div>
-      </div>
-    </nav>
+    <app-admin-navbar></app-admin-navbar>
 
     <div class="container main-content" *ngIf="!loading">
       <div class="flex-between align-center mb-4">
@@ -59,8 +45,8 @@ import { AuthService } from '../../services/auth.service';
                 <td class="font-semibold">{{ app.company?.name || 'Unknown' }}</td>
                 <td>{{ app.job?.title || 'Unknown' }} <span class="badge badge-teal ml-1" *ngIf="app.job?.type === 'Job'">Job</span><span class="badge badge-purple ml-1" *ngIf="app.job?.type === 'Internship'">Int</span></td>
                 <td>
-                  <a *ngIf="app.student?.resume" [href]="'http://localhost:5000/uploads/resumes/' + app.student.resume" target="_blank" class="link-primary text-sm font-semibold">View PDF</a>
-                  <span *ngIf="!app.student?.resume" class="text-muted text-sm">Not provided</span>
+                  <a *ngIf="getResumeUrl(app)" [href]="getResumeUrl(app)" target="_blank" rel="noopener" class="link-primary text-sm font-semibold">View PDF</a>
+                  <span *ngIf="!getResumeUrl(app)" class="text-muted text-sm">Not provided</span>
                 </td>
                 <td class="text-muted">{{ app.createdAt | date:'mediumDate' }}</td>
                 <td>
@@ -69,7 +55,7 @@ import { AuthService } from '../../services/auth.service';
                     'badge-orange': app.status === 'pending' || app.status === 'Applied',
                     'badge-purple': app.status === 'Interview Scheduled',
                     'badge-danger': app.status === 'Rejected'
-                  }">{{ app.status }}</span>
+                  }">{{ getStatusLabel(app.status) }}</span>
                 </td>
               </tr>
             </tbody>
@@ -88,14 +74,6 @@ import { AuthService } from '../../services/auth.service';
     </div>
   `,
   styles: [`
-    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
-    .nav-content { display: flex; justify-content: space-between; align-items: center; }
-    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); letter-spacing: -0.5px; }
-    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
-    .nav-link { font-weight: 500; color: var(--text-secondary); }
-    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
-    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
-
     .main-content { padding-bottom: 5rem; }
     .flex-between { display: flex; justify-content: space-between; }
     .align-center { align-items: center; }
@@ -141,8 +119,7 @@ export class ApplicationsComponent implements OnInit {
   errorMsg = '';
 
   constructor(
-    private adminService: AdminService,
-    private authService: AuthService
+    private adminService: AdminService
   ) {}
 
   ngOnInit(): void {
@@ -161,8 +138,12 @@ export class ApplicationsComponent implements OnInit {
       }
     });
   }
+  getResumeUrl(app: any): string {
+    const resumeUrl = app.student?.resumeUrl;
+    return resumeUrl ? `http://localhost:5000${resumeUrl}` : '';
+  }
 
-  logout(): void {
-    this.authService.logout();
+  getStatusLabel(status: string): string {
+    return status === 'Selected' ? 'Accepted' : status;
   }
 }
