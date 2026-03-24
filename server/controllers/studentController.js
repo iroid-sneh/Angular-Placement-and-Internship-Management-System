@@ -7,11 +7,18 @@ const path = require('path');
 
 const getStudentProfile = async (req, res) => {
   try {
-    const profile = await Student.findOne({ userId: req.user.id });
+    const profile = await Student.findOne({ userId: req.user.id }).populate('userId', 'name email');
     if (!profile) {
       return res.status(404).json({ success: false, message: 'Student profile not found' });
     }
-    return res.status(200).json({ success: true, data: profile });
+    // Flatten the populated data for easier frontend consumption
+    const profileObj = profile.toObject();
+    if (profileObj.userId) {
+      profileObj.fullName = profileObj.userId.name;
+      profileObj.email = profileObj.userId.email;
+      delete profileObj.userId;
+    }
+    return res.status(200).json({ success: true, data: profileObj });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to fetch profile', error: error.message });
   }
@@ -19,7 +26,7 @@ const getStudentProfile = async (req, res) => {
 
 const updateStudentProfile = async (req, res) => {
   try {
-    const { enrollmentNumber, department, yearOrSemester, phone, cgpa, skills } = req.body;
+    const { enrollmentNumber, department, yearOrSemester, phone, cgpa, skills, backlogs } = req.body;
     const profile = await Student.findOne({ userId: req.user.id });
     if (!profile) {
       return res.status(404).json({ success: false, message: 'Student profile not found' });
@@ -30,6 +37,7 @@ const updateStudentProfile = async (req, res) => {
     if (phone !== undefined) profile.phone = phone;
     if (cgpa !== undefined) profile.cgpa = cgpa;
     if (skills !== undefined) profile.skills = skills;
+    if (backlogs !== undefined) profile.backlogs = backlogs;
     await profile.save();
     return res.status(200).json({ success: true, message: 'Profile updated successfully', data: profile });
   } catch (error) {

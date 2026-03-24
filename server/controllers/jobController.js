@@ -26,9 +26,9 @@ const getById = async (req, res) => {
 // POST create job
 const create = async (req, res) => {
   try {
-    const { companyId, title, description, type, packageOrStipend } = req.body;
+    const { companyId, title, description, type, eligibility, packageOrStipend, lastDate, skills } = req.body;
 
-    if (!companyId || !title || !description || !type || !packageOrStipend) {
+    if (!companyId || !title || !description || !type || !eligibility || !packageOrStipend || !lastDate) {
       return res.status(400).json({ message: 'All fields are required' });
     }
 
@@ -41,7 +41,10 @@ const create = async (req, res) => {
       title: title.trim(),
       description: description.trim(),
       type,
+      eligibility: eligibility.trim(),
       packageOrStipend: packageOrStipend.trim(),
+      lastDate,
+      skills: skills || [],
     });
     const savedJob = await job.save();
     res.status(201).json(savedJob);
@@ -53,9 +56,9 @@ const create = async (req, res) => {
 // PUT update job
 const update = async (req, res) => {
   try {
-    const { companyId, title, description, type, packageOrStipend } = req.body;
+    const { companyId, title, description, type, eligibility, packageOrStipend, lastDate, skills } = req.body;
 
-    if (!companyId || !title || !description || !type || !packageOrStipend) {
+    if (!companyId || !title || !description || !type || !eligibility || !packageOrStipend || !lastDate) {
       return res.status(400).json({ message: 'All fields are required' });
     }
 
@@ -70,7 +73,10 @@ const update = async (req, res) => {
         title: title.trim(),
         description: description.trim(),
         type,
+        eligibility: eligibility.trim(),
         packageOrStipend: packageOrStipend.trim(),
+        lastDate,
+        skills: skills || [],
       },
       {
         new: true,

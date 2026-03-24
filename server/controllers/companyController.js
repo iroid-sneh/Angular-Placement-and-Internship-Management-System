@@ -38,19 +38,20 @@ const createCompanyJob = async (req, res) => {
     if (!company) {
       return res.status(404).json({ success: false, message: 'Company profile not found' });
     }
-    const { title, description, type, eligibility, packageOrStipend, lastDate, status } = req.body;
+    const { title, description, type, eligibility, packageOrStipend, lastDate, status, skills } = req.body;
     if (!title || !description || !type || !eligibility || !packageOrStipend || !lastDate) {
       return res.status(400).json({ success: false, message: 'All job fields are required' });
     }
     const job = await Job.create({
       companyId: company._id,
-      title,
-      description,
+      title: title.trim(),
+      description: description.trim(),
       type,
-      eligibility,
-      packageOrStipend,
+      eligibility: eligibility.trim(),
+      packageOrStipend: packageOrStipend.trim(),
       lastDate,
       status: status || 'Open',
+      skills: skills || [],
     });
     return res.status(201).json({ success: true, data: job });
   } catch (error) {
@@ -69,10 +70,14 @@ const updateCompanyJob = async (req, res) => {
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
-    const fields = ['title', 'description', 'type', 'eligibility', 'packageOrStipend', 'lastDate', 'status'];
+    const fields = ['title', 'description', 'type', 'eligibility', 'packageOrStipend', 'lastDate', 'status', 'skills'];
     fields.forEach((field) => {
       if (req.body[field] !== undefined) {
-        job[field] = req.body[field];
+        if (typeof req.body[field] === 'string' && field !== 'skills' && field !== 'type' && field !== 'status') {
+          job[field] = req.body[field].trim();
+        } else {
+          job[field] = req.body[field];
+        }
       }
     });
     await job.save();

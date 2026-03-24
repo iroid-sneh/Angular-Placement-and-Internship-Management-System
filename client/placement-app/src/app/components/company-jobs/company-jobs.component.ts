@@ -15,7 +15,7 @@ interface Job {
   skills?: string[];
   eligibility?: string;
   lastDate?: Date;
-  status?: string;
+  status?: 'Open' | 'Closed';
 }
 
 @Component({
@@ -103,6 +103,7 @@ interface Job {
                 <th>Title</th>
                 <th>Type</th>
                 <th>Package/Stipend</th>
+                <th>Skills</th>
                 <th>Posted On</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -115,9 +116,15 @@ interface Job {
                   <span class="badge" [ngClass]="j.type === 'Job' ? 'badge-teal' : 'badge-purple'">{{ j.type }}</span>
                 </td>
                 <td>{{ j.packageOrStipend }}</td>
+                <td>
+                  <div class="skills-tags">
+                    <span class="skill-tag" *ngFor="let s of j.skills">{{ s }}</span>
+                    <span class="text-muted" *ngIf="!j.skills || j.skills.length === 0">N/A</span>
+                  </div>
+                </td>
                 <td class="text-muted">{{ j.createdAt | date:'mediumDate' }}</td>
                 <td>
-                  <span class="badge" [ngClass]="j.status === 'Active' ? 'badge-teal' : 'badge-orange'">{{ j.status || 'Active' }}</span>
+                  <span class="badge" [ngClass]="j.status === 'Open' ? 'badge-teal' : 'badge-orange'">{{ j.status || 'Open' }}</span>
                 </td>
                 <td>
                   <div class="action-btns">
@@ -188,6 +195,9 @@ interface Job {
     .btn-delete { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
     .btn-delete:hover { background: var(--danger); color: white; }
 
+    .skills-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 200px; }
+    .skill-tag { font-size: 0.7rem; background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); }
+    
     .loading-state { color: var(--text-muted); }
     .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -195,7 +205,7 @@ interface Job {
 })
 export class CompanyJobsComponent implements OnInit {
   jobs: any[] = [];
-  job: Job = { title: '', description: '', type: 'Job', packageOrStipend: '', status: 'Active' };
+  job: Job = { title: '', description: '', type: 'Job', packageOrStipend: '', status: 'Open', eligibility: '', lastDate: undefined };
   
   loading = true;
   saving = false;
@@ -244,7 +254,7 @@ export class CompanyJobsComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (!this.job.title || !this.job.description || !this.job.type || !this.job.packageOrStipend) {
+    if (!this.job.title || !this.job.description || !this.job.type || !this.job.packageOrStipend || !this.job.eligibility || !this.job.lastDate) {
       this.showError('Please fill all required fields');
       return;
     }
@@ -302,7 +312,7 @@ export class CompanyJobsComponent implements OnInit {
   }
 
   resetForm(): void {
-    this.job = { title: '', description: '', type: 'Job', packageOrStipend: '', status: 'Active' };
+    this.job = { title: '', description: '', type: 'Job', packageOrStipend: '', status: 'Open', eligibility: '', lastDate: undefined };
     this.editMode = false;
     this.editId = '';
     this.showForm = false;

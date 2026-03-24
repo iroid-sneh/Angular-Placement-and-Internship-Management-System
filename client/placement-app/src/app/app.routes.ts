@@ -3,6 +3,8 @@ import { authGuard } from './guards/auth.guard';
 
 import { LoginComponent } from './components/login/login.component';
 import { RegisterComponent } from './components/register/register.component';
+import { AdminLoginComponent } from './components/admin-login/admin-login.component';
+import { ForgotPasswordComponent } from './components/forgot-password/forgot-password.component';
 
 // Admin components
 import { AdminDashboardComponent } from './components/admin-dashboard/admin-dashboard.component';
@@ -30,6 +32,8 @@ export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
+  { path: 'admin/login', component: AdminLoginComponent },
+  { path: 'forgot-password', component: ForgotPasswordComponent },
 
   // Admin routes
   { path: 'admin', component: AdminDashboardComponent, canActivate: [authGuard], data: { roles: ['admin'] } },

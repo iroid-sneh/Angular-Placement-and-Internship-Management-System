@@ -41,6 +41,10 @@ const jobSchema = new mongoose.Schema(
       enum: ['Open', 'Closed'],
       default: 'Open',
     },
+    skills: {
+      type: [String],
+      default: [],
+    },
   },
   {
     timestamps: true,

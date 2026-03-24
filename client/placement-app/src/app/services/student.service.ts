@@ -5,13 +5,16 @@ import { ApiResponse } from './auth.service';
 
 export interface StudentProfile {
   _id?: string;
-  userId: string;
+  userId?: any;
+  fullName?: string;
+  email?: string;
   enrollmentNumber: string;
   department: string;
-  year: number;
+  yearOrSemester: string;
   phone: string;
   cgpa: number;
-  skills: string[];
+  backlogs: number;
+  skills: string | string[];
   resumeUrl: string;
 }
 

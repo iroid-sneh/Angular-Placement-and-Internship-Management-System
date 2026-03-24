@@ -10,17 +10,23 @@ import { StudentService, StudentProfile } from '../../services/student.service';
   standalone: true,
   imports: [CommonModule, RouterLink],
   template: `
-    <!-- Top Navigation Area matching DashboardLayout -->
+    <!-- Top Navigation Area -->
     <nav class="glass-panel nav-header">
       <div class="container nav-content">
-        <div class="logo">PIMS Student</div>
-        <div class="nav-links">
-          <a routerLink="/student/dashboard" class="nav-link active">Dashboard</a>
-          <a routerLink="/student/jobs" class="nav-link">Jobs</a>
-          <a routerLink="/student/applications" class="nav-link">Applications</a>
-          <a routerLink="/student/profile" class="nav-link">Profile</a>
-          <a routerLink="/student/resume" class="nav-link">Resume</a>
-          <button (click)="logout()" class="btn-secondary btn-sm">Logout</button>
+        <div class="nav-left">
+          <div class="logo">PIMS</div>
+        </div>
+        <div class="nav-center">
+          <div class="nav-links">
+            <a routerLink="/student/dashboard" class="nav-link active">Dashboard</a>
+            <a routerLink="/student/jobs" class="nav-link">Jobs</a>
+            <a routerLink="/student/applications" class="nav-link">Applications</a>
+            <a routerLink="/student/profile" class="nav-link">Profile</a>
+            <a routerLink="/student/resume" class="nav-link">Resume</a>
+          </div>
+        </div>
+        <div class="nav-right">
+          <button (click)="logout()" class="btn-logout">Logout</button>
         </div>
       </div>
     </nav>
@@ -73,7 +79,7 @@ import { StudentService, StudentProfile } from '../../services/student.service';
               <div class="job-card glass-panel" *ngFor="let job of jobs.slice(0, 4)">
                 <div class="job-header">
                   <div class="company-avatar">
-                   {{ job.companyId?.name ? job.companyId.name.charAt(0).toUpperCase() : 'C' }}
+                    {{ job.companyId?.name ? job.companyId.name.charAt(0).toUpperCase() : 'C' }}
                   </div>
                   <div>
                     <h3 class="job-title">{{ job.title }}</h3>
@@ -96,7 +102,7 @@ import { StudentService, StudentProfile } from '../../services/student.service';
         <!-- Sidebar Column -->
         <div class="sidebar-column">
           <!-- Profile Completion -->
-          <div class="glass-panel section-card">
+          <div class="glass-panel section-card" *ngIf="!isProfileComplete">
             <h3 class="section-title">Profile Completion</h3>
             <div class="progress-bar-container">
               <div class="progress-header">
@@ -144,13 +150,20 @@ import { StudentService, StudentProfile } from '../../services/student.service';
     </div>
   `,
   styles: [`
-    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
+    .nav-header { padding: 0.75rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; background: var(--bg-secondary) !important; border-bottom: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
     .nav-content { display: flex; justify-content: space-between; align-items: center; }
-    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); letter-spacing: -0.5px; }
-    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
-    .nav-link { font-weight: 500; color: var(--text-secondary); }
-    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
-    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; }
+    .nav-left { flex: 0 0 150px; }
+    .nav-center { flex: 1; display: flex; justify-content: center; }
+    .nav-right { flex: 0 0 150px; display: flex; justify-content: flex-end; }
+    
+    .logo { font-size: 1.5rem; font-weight: 800; color: var(--accent-primary); letter-spacing: -1px; }
+    .nav-links { display: flex; gap: 0.5rem; align-items: center; background: var(--bg-tertiary); padding: 0.4rem; border-radius: 12px; border: 1px solid var(--border-color); }
+    .nav-link { font-weight: 500; color: var(--text-secondary); padding: 0.5rem 1rem; border-radius: 8px; transition: all 0.2s; font-size: 0.9rem; }
+    .nav-link:hover { color: var(--accent-primary); background: rgba(37, 99, 235, 0.05); }
+    .nav-link.active { color: white !important; background: var(--accent-primary); box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.3); }
+    
+    .btn-logout { background: #e74c3c; color: white; border: none; padding: 0.5rem 1.25rem; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px -2px rgba(231, 76, 60, 0.3); }
+    .btn-logout:hover { background: #c0392b; transform: translateY(-1px); box-shadow: 0 6px 15px -2px rgba(231, 76, 60, 0.4); }
 
     .main-content { padding-bottom: 5rem; }
     .welcome-section { display: flex; justify-content: space-between; align-items: center; padding: 2rem; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
@@ -173,7 +186,7 @@ import { StudentService, StudentProfile } from '../../services/student.service';
     .content-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; }
     @media (max-width: 900px) { .content-grid { grid-template-columns: 1fr; } }
     
-    .section-card { padding: 1.5rem; margin-bottom: 2rem; }
+    .section-card { padding: 1.5rem; margin-bottom: 2rem; background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
     .section-title { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); }
     .link-primary { color: var(--accent-primary); text-decoration: none; transition: var(--transition); }
@@ -182,14 +195,44 @@ import { StudentService, StudentProfile } from '../../services/student.service';
     .w-full { width: 100%; }
 
     .jobs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
-    .job-card { padding: 1.25rem; display: flex; flex-direction: column; transition: transform 0.2s, background 0.2s; background: rgba(20, 20, 31, 0.3); border-color: rgba(255,255,255,0.02); }
-    .job-card:hover { transform: translateY(-3px); background: rgba(20, 20, 31, 0.8); border-color: rgba(99, 102, 241, 0.3); }
-    .job-header { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
-    .company-avatar { width: 40px; height: 40px; border-radius: 8px; background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; }
-    .job-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.2rem; }
-    .company-name { font-size: 0.85rem; color: var(--text-muted); }
-    .job-meta { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem; flex-wrap: wrap; }
-    .select-job-btn { margin-top: auto; padding: 0.5rem; }
+    .job-card { 
+      padding: 1.5rem; 
+      display: flex; 
+      flex-direction: column; 
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+      background: white; 
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .job-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(135deg, var(--accent-primary), white);
+      opacity: 0.03;
+      transition: opacity 0.3s ease;
+      z-index: 0;
+    }
+    .job-card:hover { 
+      transform: translateY(-5px); 
+      border-color: var(--accent-primary);
+      box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.1);
+      background: white;
+    }
+    .job-card:hover::before { opacity: 0.1; }
+    
+    .job-header, .job-meta, .select-job-btn { position: relative; z-index: 1; }
+
+    .company-avatar { width: 45px; height: 45px; border-radius: 12px; background: var(--accent-light); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.25rem; border: 1px solid rgba(37, 99, 235, 0.1); }
+    .job-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.2rem; color: var(--text-primary); }
+    .company-name { font-size: 0.9rem; color: var(--accent-primary); font-weight: 500; }
+    .job-meta { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+    .job-meta span { display: flex; align-items: center; gap: 4px; background: var(--bg-tertiary); padding: 4px 8px; border-radius: 6px; }
+    .select-job-btn { margin-top: auto; padding: 0.6rem; font-weight: 600; border-radius: 8px; transition: all 0.2s; }
+    .select-job-btn:hover { background: var(--accent-primary); color: white; }
 
     .progress-bar-container { margin-bottom: 1rem; }
     .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
@@ -198,13 +241,13 @@ import { StudentService, StudentProfile } from '../../services/student.service';
     .font-semibold { font-weight: 600; }
     .mt-2 { margin-top: 0.5rem; }
     .mb-4 { margin-bottom: 1rem; }
-    .progress-track { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+    .progress-track { height: 8px; background: var(--bg-tertiary); border-radius: 4px; overflow: hidden; }
     .progress-fill { height: 100%; background: var(--success); border-radius: 4px; transition: width 1s ease-out; }
 
-    .timeline { position: relative; padding-left: 1.5rem; border-left: 2px solid rgba(255,255,255,0.1); margin-top: 1rem; margin-left: 0.75rem; }
+    .timeline { position: relative; padding-left: 1.5rem; border-left: 2px solid var(--border-color); margin-top: 1rem; margin-left: 0.75rem; }
     .timeline-item { position: relative; margin-bottom: 1.5rem; }
     .timeline-item:last-child { margin-bottom: 0; }
-    .timeline-marker { position: absolute; left: -1.9rem; top: 0.2rem; width: 14px; height: 14px; border-radius: 50%; background: var(--bg-secondary); border: 2px solid var(--text-muted); }
+    .timeline-marker { position: absolute; left: -1.9rem; top: 0.2rem; width: 14px; height: 14px; border-radius: 50%; background: white; border: 2px solid #cbd5e1; }
     .timeline-marker.blue { border-color: #3b82f6; background: rgba(59, 130, 246, 0.2); }
     .timeline-marker.red { border-color: var(--danger); background: rgba(239, 68, 68, 0.2); }
     .timeline-marker.yellow { border-color: var(--warning); background: rgba(245, 158, 11, 0.2); }
@@ -270,7 +313,28 @@ export class StudentDashboardComponent implements OnInit {
   }
 
   get profileScore(): string {
-    return this.profile?.resumeUrl ? '100%' : '80%';
+    if (!this.profile) return '0%';
+    let filledFields = 0;
+    const totalFields = 9; // fullName, email, enrollmentNumber, phone, department, yearOrSemester, cgpa, backlogs, skills
+    
+    if (this.profile.fullName) filledFields++;
+    if (this.profile.email) filledFields++;
+    if (this.profile.enrollmentNumber) filledFields++;
+    if (this.profile.phone) filledFields++;
+    if (this.profile.department) filledFields++;
+    if (this.profile.yearOrSemester) filledFields++;
+    if (this.profile.cgpa !== undefined && this.profile.cgpa !== null) filledFields++;
+    if (this.profile.backlogs !== undefined && this.profile.backlogs !== null) filledFields++;
+    if (this.profile.skills && (Array.isArray(this.profile.skills) ? this.profile.skills.length > 0 : this.profile.skills.length > 0)) filledFields++;
+
+    const basicScore = Math.floor((filledFields / totalFields) * 90);
+    const resumeBonus = this.profile.resumeUrl ? 10 : 0;
+    
+    return `${basicScore + resumeBonus}%`;
+  }
+
+  get isProfileComplete(): boolean {
+    return this.profileScore === '100%';
   }
 
   get timeline(): any[] {

@@ -59,6 +59,18 @@ export class AuthService {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/register`, data);
   }
 
+  forgotPassword(email: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/forgot-password`, { email });
+  }
+
+  verifyOtp(email: string, otp: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/verify-otp`, { email, otp });
+  }
+
+  resetPassword(data: any): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/reset-password`, data);
+  }
+
   logout(): void {
     localStorage.removeItem('token');
     localStorage.removeItem('user');

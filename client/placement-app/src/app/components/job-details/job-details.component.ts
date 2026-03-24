@@ -2,28 +2,41 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StudentService } from '../../services/student.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-job-details',
   standalone: true,
   imports: [CommonModule, RouterLink],
   template: `
-    <!-- Top Navigation -->
+    <!-- Top Navigation Area -->
     <nav class="glass-panel nav-header">
       <div class="container nav-content">
-        <div class="logo">PIMS Student Portal</div>
-        <div class="nav-links">
-          <a routerLink="/student/dashboard" class="nav-link">Dashboard</a>
-          <a routerLink="/student/jobs" class="nav-link active">Browse Jobs</a>
-          <a routerLink="/student/applications" class="nav-link">My Applications</a>
-          <a routerLink="/student/profile" class="nav-link">Profile</a>
-          <a routerLink="/student/resume" class="nav-link">Resume</a>
-          <button (click)="goBack()" class="btn-secondary btn-sm">Back</button>
+        <div class="nav-left">
+          <div class="logo">PIMS</div>
+        </div>
+        <div class="nav-center">
+          <div class="nav-links">
+            <a routerLink="/student/dashboard" class="nav-link">Dashboard</a>
+            <a routerLink="/student/jobs" class="nav-link active">Jobs</a>
+            <a routerLink="/student/applications" class="nav-link">Applications</a>
+            <a routerLink="/student/profile" class="nav-link">Profile</a>
+            <a routerLink="/student/resume" class="nav-link">Resume</a>
+          </div>
+        </div>
+        <div class="nav-right">
+          <button (click)="logout()" class="btn-logout">Logout</button>
         </div>
       </div>
     </nav>
 
     <div class="container main-content" *ngIf="!loading && job">
+      <div class="mb-4">
+        <button (click)="goBack()" class="btn-back">
+          <span class="icon">&larr;</span> Back to Jobs
+        </button>
+      </div>
+
       <div class="flex-between align-center mb-4">
         <h1 class="page-title">{{ job.title }}</h1>
         <span class="badge" [ngClass]="job.type === 'Job' ? 'badge-teal' : 'badge-purple'">
@@ -54,8 +67,8 @@ import { StudentService } from '../../services/student.service';
           <div class="meta-item">
             <span class="meta-icon">📅</span>
             <div>
-              <div class="meta-label">Apply By</div>
-              <div class="meta-value text-danger font-semibold">{{ job.lastDateToApply | date:'mediumDate' }}</div>
+              <div class="meta-label">Apply Before</div>
+              <div class="meta-value text-danger font-semibold">{{ job.lastDate | date:'mediumDate' }}</div>
             </div>
           </div>
         </div>
@@ -74,15 +87,18 @@ import { StudentService } from '../../services/student.service';
 
         <h3 class="section-title mt-5">Required Skills</h3>
         <div class="skills-container">
-          <span class="skill-tag" *ngFor="let s of job.skillsRequired">{{ s }}</span>
-          <span class="text-muted text-sm" *ngIf="!job.skillsRequired || job.skillsRequired.length === 0">No specific skills listed.</span>
+          <span class="skill-tag" *ngFor="let s of job.skills">{{ s }}</span>
+          <span class="text-muted text-sm" *ngIf="!job.skills || job.skills.length === 0">No specific skills listed.</span>
         </div>
 
         <h3 class="section-title mt-5">Eligibility Criteria</h3>
         <div class="requirement-list">
-           <div class="req-item" *ngIf="job.eligibility?.minCgpa"><span class="req-label">Min CGPA:</span> {{ job.eligibility.minCgpa }}</div>
-           <div class="req-item" *ngIf="job.eligibility?.departments?.length > 0"><span class="req-label">Eligible Departments:</span> {{ job.eligibility.departments.join(', ') }}</div>
-           <div class="req-item" *ngIf="!job.eligibility?.minCgpa && (!job.eligibility?.departments || job.eligibility.departments.length === 0)"><span class="text-muted text-sm">Open to all eligible students.</span></div>
+           <div class="req-item" *ngIf="job.eligibility">
+             <span class="req-label">Requirements:</span> {{ job.eligibility }}
+           </div>
+           <div class="req-item" *ngIf="!job.eligibility">
+             <span class="text-muted text-sm">Open to all eligible students.</span>
+           </div>
         </div>
       </div>
     </div>
@@ -100,61 +116,72 @@ import { StudentService } from '../../services/student.service';
     </div>
   `,
   styles: [`
-    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
+    .nav-header { padding: 0.75rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; background: var(--bg-secondary) !important; border-bottom: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
     .nav-content { display: flex; justify-content: space-between; align-items: center; }
-    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); letter-spacing: -0.5px; }
-    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
-    .nav-link { font-weight: 500; color: var(--text-secondary); }
-    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
-    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
-    .btn-lg { padding: 0.75rem 2rem; font-size: 1.1rem; }
+    .nav-left { flex: 0 0 150px; }
+    .nav-center { flex: 1; display: flex; justify-content: center; }
+    .nav-right { flex: 0 0 150px; display: flex; justify-content: flex-end; }
+    
+    .logo { font-size: 1.5rem; font-weight: 800; color: var(--accent-primary); letter-spacing: -1px; }
+    .nav-links { display: flex; gap: 0.5rem; align-items: center; background: var(--bg-tertiary); padding: 0.4rem; border-radius: 12px; border: 1px solid var(--border-color); }
+    .nav-link { font-weight: 500; color: var(--text-secondary); padding: 0.5rem 1rem; border-radius: 8px; transition: all 0.2s; font-size: 0.9rem; }
+    .nav-link:hover { color: var(--accent-primary); background: rgba(37, 99, 235, 0.05); }
+    .nav-link.active { color: white !important; background: var(--accent-primary); box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.3); }
+    
+    .btn-logout { background: #e74c3c; color: white; border: none; padding: 0.5rem 1.25rem; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px -2px rgba(231, 76, 60, 0.3); }
+    .btn-logout:hover { background: #c0392b; transform: translateY(-1px); box-shadow: 0 6px 15px -2px rgba(231, 76, 60, 0.4); }
+
+    .btn-back { background: white; color: var(--text-secondary); border: 1px solid var(--border-color); padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.5rem; }
+    .btn-back:hover { background: var(--bg-tertiary); color: var(--accent-primary); border-color: var(--accent-primary); }
+    .btn-lg { padding: 0.85rem 2rem; font-size: 1.1rem; }
     .w-full { width: 100%; }
 
-    .main-content { padding-bottom: 5rem; max-width: 800px; margin: 0 auto; }
+    .main-content { padding-bottom: 5rem; max-width: 850px; margin: 0 auto; }
     .flex-between { display: flex; justify-content: space-between; }
     .align-center { align-items: center; }
     .mb-4 { margin-bottom: 1.5rem; }
     .mt-4 { margin-top: 1.5rem; }
-    .mt-5 { margin-top: 2rem; }
+    .mt-5 { margin-top: 2.5rem; }
     .text-sm { font-size: 0.875rem; }
     .text-lg { font-size: 1.125rem; }
     .text-muted { color: var(--text-muted); }
     .text-danger { color: #ef4444; }
     .font-semibold { font-weight: 600; }
 
-    .page-title { font-size: 2rem; color: var(--text-primary); margin: 0; }
+    .page-title { font-size: 2.25rem; font-weight: 800; color: var(--text-primary); margin: 0; }
     
-    .badge { padding: 0.4rem 1rem; border-radius: 99px; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; }
-    .badge-teal { background: rgba(16, 185, 129, 0.2); color: var(--success); }
-    .badge-purple { background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); }
+    .badge { padding: 0.5rem 1.25rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge-teal { background: #ecfdf5; color: #059669; border: 1px solid #10b98140; }
+    .badge-purple { background: #f5f3ff; color: #7c3aed; border: 1px solid #a78bfa40; }
 
-    .section-card { padding: 2rem; margin-bottom: 2rem; }
-    .job-header-card { background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); border-top: 1px solid rgba(255,255,255,0.1); }
+    .section-card { padding: 2.5rem; margin-bottom: 2rem; background: white; border: 1px solid var(--border-color); border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+    .job-header-card { background: white; border-top: 4px solid var(--accent-primary); }
     
-    .job-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
-    .meta-item { display: flex; align-items: center; gap: 1rem; }
-    .meta-icon { font-size: 2rem; background: rgba(255,255,255,0.05); width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-    .meta-label { font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.25rem; }
-    .meta-value { font-size: 1rem; color: var(--text-primary); }
+    .job-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; }
+    .meta-item { display: flex; align-items: center; gap: 1.25rem; }
+    .meta-icon { font-size: 1.75rem; background: var(--bg-tertiary); width: 55px; height: 55px; border-radius: 14px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); }
+    .meta-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem; }
+    .meta-value { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
 
-    .section-title { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
-    .description-text { line-height: 1.7; color: #d1d5db; white-space: pre-line; }
+    .section-title { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); margin-bottom: 1.25rem; position: relative; padding-bottom: 0.75rem; }
+    .section-title::after { content: ''; position: absolute; left: 0; bottom: 0; width: 40px; height: 3px; background: var(--accent-primary); border-radius: 2px; }
+    .description-text { line-height: 1.8; color: var(--text-secondary); white-space: pre-line; font-size: 1.05rem; }
 
-    .skills-container { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .skill-tag { background: rgba(59, 130, 246, 0.15); color: #60a5fa; padding: 0.4rem 1rem; border-radius: 99px; font-size: 0.875rem; font-weight: 500; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .skills-container { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .skill-tag { background: var(--accent-light); color: var(--accent-primary); padding: 0.5rem 1.25rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600; border: 1px solid rgba(37, 99, 235, 0.1); }
 
-    .requirement-list { display: flex; flex-direction: column; gap: 0.75rem; }
-    .req-item { background: rgba(255,255,255,0.02); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border-left: 3px solid var(--accent-primary); }
-    .req-label { font-weight: 600; color: var(--text-secondary); margin-right: 0.5rem; }
+    .requirement-list { display: flex; flex-direction: column; gap: 1rem; }
+    .req-item { background: var(--bg-tertiary); padding: 1.25rem; border-radius: 12px; border-left: 4px solid var(--accent-primary); font-size: 1rem; color: var(--text-secondary); }
+    .req-label { font-weight: 700; color: var(--text-primary); margin-right: 0.5rem; }
 
-    .message { padding: 15px 20px; border-radius: var(--radius-md); margin-bottom: 1.5rem; font-size: 1rem; text-align: center; font-weight: 500; }
-    .success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
-    .error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .message { padding: 1.25rem; border-radius: 14px; margin-bottom: 2rem; font-size: 1rem; text-align: center; font-weight: 600; }
+    .success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
 
     button:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .loading-state { color: var(--text-muted); }
-    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+    .spinner { width: 44px; height: 44px; border: 3px solid var(--border-color); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1.5rem; }
     @keyframes spin { to { transform: rotate(360deg); } }
   `]
 })
@@ -170,6 +197,7 @@ export class JobDetailsComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private studentService: StudentService,
+    private authService: AuthService,
     private location: Location
   ) {}
 
@@ -239,5 +267,9 @@ export class JobDetailsComponent implements OnInit {
 
   goBack(): void {
     this.location.back();
+  }
+
+  logout(): void {
+    this.authService.logout();
   }
 }

@@ -46,6 +46,7 @@ import { AuthService } from '../../services/auth.service';
                 <th>Company</th>
                 <th>Type</th>
                 <th>Package/Stipend</th>
+                <th>Skills</th>
                 <th>Posted On</th>
                 <th>Actions</th>
               </tr>
@@ -58,6 +59,12 @@ import { AuthService } from '../../services/auth.service';
                   <span class="badge" [ngClass]="j.type === 'Job' ? 'badge-teal' : 'badge-purple'">{{ j.type }}</span>
                 </td>
                 <td>{{ j.packageOrStipend }}</td>
+                <td>
+                  <div class="skills-tags">
+                    <span class="skill-tag" *ngFor="let s of j.skills">{{ s }}</span>
+                    <span class="text-muted" *ngIf="!j.skills || j.skills.length === 0">N/A</span>
+                  </div>
+                </td>
                 <td class="text-muted">{{ j.createdAt | date:'mediumDate' }}</td>
                 <td>
                   <div class="action-btns">
@@ -120,6 +127,9 @@ import { AuthService } from '../../services/auth.service';
     .btn-delete { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: none; padding: 0.3rem 0.8rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.75rem; cursor: pointer; transition: 0.2s; }
     .btn-delete:hover { background: var(--danger); color: white; }
 
+    .skills-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 180px; }
+    .skill-tag { font-size: 0.7rem; background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); }
+ 
     .loading-state { color: var(--text-muted); }
     .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
     @keyframes spin { to { transform: rotate(360deg); } }

@@ -9,17 +9,23 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [CommonModule, RouterLink],
   template: `
-    <!-- Top Navigation -->
+    <!-- Top Navigation Area -->
     <nav class="glass-panel nav-header">
       <div class="container nav-content">
-        <div class="logo">PIMS Student</div>
-        <div class="nav-links">
-          <a routerLink="/student/dashboard" class="nav-link">Dashboard</a>
-          <a routerLink="/student/jobs" class="nav-link">Jobs</a>
-          <a routerLink="/student/applications" class="nav-link active">Applications</a>
-          <a routerLink="/student/profile" class="nav-link">Profile</a>
-          <a routerLink="/student/resume" class="nav-link">Resume</a>
-          <button (click)="logout()" class="btn-secondary btn-sm">Logout</button>
+        <div class="nav-left">
+          <div class="logo">PIMS</div>
+        </div>
+        <div class="nav-center">
+          <div class="nav-links">
+            <a routerLink="/student/dashboard" class="nav-link">Dashboard</a>
+            <a routerLink="/student/jobs" class="nav-link">Jobs</a>
+            <a routerLink="/student/applications" class="nav-link active">Applications</a>
+            <a routerLink="/student/profile" class="nav-link">Profile</a>
+            <a routerLink="/student/resume" class="nav-link">Resume</a>
+          </div>
+        </div>
+        <div class="nav-right">
+          <button (click)="logout()" class="btn-logout">Logout</button>
         </div>
       </div>
     </nav>
@@ -76,13 +82,20 @@ import { AuthService } from '../../services/auth.service';
     </div>
   `,
   styles: [`
-    .nav-header { padding: 1rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; }
+    .nav-header { padding: 0.75rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; background: var(--bg-secondary) !important; border-bottom: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
     .nav-content { display: flex; justify-content: space-between; align-items: center; }
-    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); letter-spacing: -0.5px; }
-    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
-    .nav-link { font-weight: 500; color: var(--text-secondary); }
-    .nav-link:hover, .nav-link.active { color: var(--text-primary); }
-    .btn-sm { padding: 0.4rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .nav-left { flex: 0 0 150px; }
+    .nav-center { flex: 1; display: flex; justify-content: center; }
+    .nav-right { flex: 0 0 150px; display: flex; justify-content: flex-end; }
+    
+    .logo { font-size: 1.5rem; font-weight: 800; color: var(--accent-primary); letter-spacing: -1px; }
+    .nav-links { display: flex; gap: 0.5rem; align-items: center; background: var(--bg-tertiary); padding: 0.4rem; border-radius: 12px; border: 1px solid var(--border-color); }
+    .nav-link { font-weight: 500; color: var(--text-secondary); padding: 0.5rem 1rem; border-radius: 8px; transition: all 0.2s; font-size: 0.9rem; }
+    .nav-link:hover { color: var(--accent-primary); background: rgba(37, 99, 235, 0.05); }
+    .nav-link.active { color: white !important; background: var(--accent-primary); box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.3); }
+    
+    .btn-logout { background: #e74c3c; color: white; border: none; padding: 0.5rem 1.25rem; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px -2px rgba(231, 76, 60, 0.3); }
+    .btn-logout:hover { background: #c0392b; transform: translateY(-1px); box-shadow: 0 6px 15px -2px rgba(231, 76, 60, 0.4); }
 
     .main-content { padding-bottom: 5rem; }
     .flex-between { display: flex; justify-content: space-between; }
@@ -92,25 +105,25 @@ import { AuthService } from '../../services/auth.service';
     .link-primary { color: var(--accent-primary); text-decoration: none; font-weight: 600; }
     .link-primary:hover { text-decoration: underline; }
 
-    .section-card { padding: 1.5rem; margin-bottom: 2rem; }
+    .section-card { padding: 1.5rem; margin-bottom: 2rem; background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
 
     .table-container { overflow-x: auto; }
     .table { width: 100%; border-collapse: separate; border-spacing: 0; }
-    .table th { text-align: left; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 500; font-size: 0.875rem; }
-    .table td { padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-primary); font-size: 0.9rem; }
-    .table tbody tr:hover td { background: rgba(255,255,255,0.02); }
+    .table th { text-align: left; padding: 1rem 1.25rem; border-bottom: 2px solid var(--border-color); color: var(--text-secondary); font-weight: 600; font-size: 0.875rem; background: var(--bg-tertiary); }
+    .table td { padding: 1.25rem; border-bottom: 1px solid var(--border-color); color: var(--text-primary); font-size: 0.9rem; }
+    .table tbody tr:hover td { background: var(--bg-primary); }
     
     .font-semibold { font-weight: 600; }
     
     .badge { padding: 0.25rem 0.6rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; }
-    .badge-teal { background: rgba(16, 185, 129, 0.2); color: var(--success); }
-    .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
-    .badge-orange { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
-    .badge-purple { background: rgba(168, 85, 247, 0.2); color: #a855f7; }
-    .badge-blue { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+    .badge-teal { background: #ecfdf5; color: #059669; border: 1px solid #10b98140; }
+    .badge-danger { background: #fef2f2; color: #dc2626; border: 1px solid #ef444440; }
+    .badge-orange { background: #fffbeb; color: #d97706; border: 1px solid #f59e0b40; }
+    .badge-purple { background: #f5f3ff; color: #7c3aed; border: 1px solid #a78bfa40; }
+    .badge-blue { background: #eff6ff; color: #2563eb; border: 1px solid #3b82f640; }
 
     .loading-state { color: var(--text-muted); }
-    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+    .spinner { width: 40px; height: 40px; border: 3px solid var(--border-color); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
     @keyframes spin { to { transform: rotate(360deg); } }
   `]
 })

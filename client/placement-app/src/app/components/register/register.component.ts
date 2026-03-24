@@ -95,9 +95,15 @@ import { AuthService } from '../../services/auth.service';
             </div>
           </ng-container>
 
-          <div class="form-group">
-            <label class="form-label">Password</label>
-            <input type="password" class="form-control" [(ngModel)]="password" name="password" placeholder="Create a password" required>
+          <div class="form-row">
+            <div class="form-group half">
+              <label class="form-label">Password</label>
+              <input type="password" class="form-control" [(ngModel)]="password" name="password" placeholder="Create a password" required>
+            </div>
+            <div class="form-group half">
+              <label class="form-label">Confirm Password</label>
+              <input type="password" class="form-control" [(ngModel)]="confirmPassword" name="confirmPassword" placeholder="Confirm your password" required>
+            </div>
           </div>
 
           <button type="submit" class="btn-primary w-full mt-4" [disabled]="loading">
@@ -164,9 +170,10 @@ import { AuthService } from '../../services/auth.service';
   `]
 })
 export class RegisterComponent {
-  role = '';
+  role = 'student';
   email = '';
   password = '';
+  confirmPassword = '';
   phone = '';
   
   // Student
@@ -227,6 +234,10 @@ export class RegisterComponent {
     }
     if (this.password.length < 6) {
       this.errorMsg = 'Password must be at least 6 characters';
+      return;
+    }
+    if (this.password !== this.confirmPassword) {
+      this.errorMsg = 'Passwords do not match';
       return;
     }
 

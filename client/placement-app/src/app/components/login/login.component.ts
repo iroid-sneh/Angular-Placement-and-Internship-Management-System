@@ -25,6 +25,9 @@ import { AuthService } from '../../services/auth.service';
             <label class="form-label">Password</label>
             <input type="password" class="form-control" [(ngModel)]="password" name="password" placeholder="Enter your password" required>
           </div>
+          <div class="text-right mb-3">
+            <a routerLink="/forgot-password" class="link-muted">Forgot Password?</a>
+          </div>
           <button type="submit" class="btn-primary w-full mt-4" [disabled]="loading">
             {{ loading ? 'Logging in...' : 'Sign In' }}
           </button>
@@ -32,6 +35,7 @@ import { AuthService } from '../../services/auth.service';
 
         <div class="auth-footer text-center mt-4">
           <p>Don't have an account? <a routerLink="/register" class="link-primary">Register here</a></p>
+          <p class="mt-2">Are you an Admin? <a routerLink="/admin/login" class="link-primary">Login here</a></p>
         </div>
       </div>
     </div>
@@ -59,6 +63,11 @@ import { AuthService } from '../../services/auth.service';
     .auth-footer { color: var(--text-muted); font-size: 0.9rem; }
     .link-primary { color: var(--accent-primary); font-weight: 500; }
     .link-primary:hover { color: var(--accent-hover); text-decoration: underline; }
+
+    .text-right { text-align: right; }
+    .mb-3 { margin-bottom: 1rem; }
+    .link-muted { color: var(--text-muted); font-size: 0.85rem; transition: color 0.3s; }
+    .link-muted:hover { color: var(--accent-primary); }
   `]
 })
 export class LoginComponent {
@@ -87,7 +96,13 @@ export class LoginComponent {
     this.loading = true;
     this.errorMsg = '';
     this.authService.login(this.email, this.password).subscribe({
-      next: () => {
+      next: (res) => {
+        if (res.user.role === 'admin') {
+          this.authService.logout();
+          this.loading = false;
+          this.errorMsg = 'Invalid credentials';
+          return;
+        }
         this.loading = false;
         this.redirectToDashboard();
       },
