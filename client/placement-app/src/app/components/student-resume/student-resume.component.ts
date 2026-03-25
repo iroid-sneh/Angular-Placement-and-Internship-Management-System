@@ -210,17 +210,43 @@ export class StudentResumeComponent implements OnInit {
     });
   }
 
-  downloadResume(): void {
+  async downloadResume(): Promise<void> {
     if (!this.currentResumeUrl) return;
-    
-    // Create a temporary link to trigger download
-    const link = document.createElement('a');
-    link.href = this.currentResumeUrl;
-    link.download = 'resume.pdf'; 
-    link.target = '_blank'; // Fallback for cross-origin
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+
+    try {
+      // If it's a blob/object URL already, just use it
+      if (this.currentResumeUrl.startsWith('blob:')) {
+          const link = document.createElement('a');
+          link.href = this.currentResumeUrl;
+          link.download = 'resume.pdf';
+          link.click();
+          return;
+      }
+
+      // Fetch the file to ensure we get a clean blob (helps with browser view issues)
+      const response = await fetch(this.currentResumeUrl);
+      if (!response.ok) throw new Error('Network response was not ok');
+      
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = 'resume.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Revoke after a short delay to ensure browser handled the click
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 100);
+      
+      this.successMsg = 'Download started...';
+      setTimeout(() => this.successMsg = '', 3000);
+    } catch (err) {
+      console.error('Download error:', err);
+      // Fallback: direct link open if fetch fails (CORS etc)
+      window.open(this.currentResumeUrl, '_blank');
+    }
   }
 
   logout(): void {

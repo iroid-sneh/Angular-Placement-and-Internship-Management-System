@@ -1,119 +1,289 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
 import { AdminNavbarComponent } from '../shared/admin-navbar.component';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [CommonModule, AdminNavbarComponent],
-  template: `
-    <app-admin-navbar></app-admin-navbar>
-
-    <div class="container main-content" *ngIf="!loading">
-      <div class="flex-between align-center mb-4">
-        <h1 class="page-title">System Activity Reports</h1>
-      </div>
-
-      <div class="message error" *ngIf="errorMsg">{{ errorMsg }}</div>
-
-      <!-- Reports Section -->
-      <div class="glass-panel section-card">
-        <div class="section-header">
-          <h2 class="section-title">Current Platform Metrics</h2>
-          <p class="text-sm text-muted">A detailed overview of records stored in the database.</p>
-        </div>
-        
-        <div class="stats-grid mt-4">
-            <div class="stat-card">
-              <div class="stat-icon bg-blue">👤</div>
-              <div class="stat-info">
-                <span class="stat-value">{{ summary.students }}</span>
-                <span class="stat-label">Total Student Profiles</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-icon bg-purple">🏢</div>
-              <div class="stat-info">
-                <span class="stat-value">{{ summary.companies }}</span>
-                <span class="stat-label">Registered Companies</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-icon bg-orange">💼</div>
-              <div class="stat-info">
-                <span class="stat-value">{{ summary.jobs }}</span>
-                <span class="stat-label">Active Job Postings</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-icon bg-teal">📄</div>
-              <div class="stat-info">
-                <span class="stat-value">{{ summary.applications }}</span>
-                <span class="stat-label">Applications Submitted</span>
-              </div>
-            </div>
-        </div>
-      </div>
-    </div>
-    
-    <div *ngIf="loading" class="loading-state text-center py-5 mt-5">
-      <div class="spinner"></div>
-      <p>Loading Reports Data...</p>
-    </div>
-  `,
-  styles: [`
-    .main-content { padding-bottom: 5rem; }
-    .flex-between { display: flex; justify-content: space-between; }
-    .align-center { align-items: center; }
-    .mb-4 { margin-bottom: 1.5rem; }
-    .mt-4 { margin-top: 1.5rem; }
-    .text-sm { font-size: 0.875rem; }
-    .text-muted { color: var(--text-muted); }
-
-    .section-card { padding: 2rem; margin-bottom: 2rem; }
-    .section-header { margin-bottom: 1.5rem; }
-    .section-title { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem; }
-
-    .message { padding: 10px 15px; border-radius: var(--radius-md); margin-bottom: 1.5rem; font-size: 0.9rem; }
-    .error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
-
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
-    .stat-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); padding: 1.5rem; border-radius: var(--radius-lg); display: flex; align-items: center; gap: 1rem; transition: transform 0.3s ease, border-color 0.3s ease; }
-    .stat-card:hover { transform: translateY(-5px); border-color: rgba(255, 255, 255, 0.2); }
-    .stat-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
-    .bg-blue { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
-    .bg-purple { background: rgba(168, 85, 247, 0.2); color: #a855f7; }
-    .bg-orange { background: rgba(249, 115, 22, 0.2); color: #f97316; }
-    .bg-teal { background: rgba(20, 184, 166, 0.2); color: #14b8a6; }
-    .stat-info { display: flex; flex-direction: column; }
-    .stat-value { font-size: 1.75rem; font-weight: 700; color: var(--text-primary); line-height: 1; margin-bottom: 0.25rem; }
-    .stat-label { font-size: 0.875rem; color: var(--text-secondary); font-weight: 500; }
-
-    .loading-state { color: var(--text-muted); }
-    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 1s linear infinite; margin: 0 auto 1rem; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  `]
+  imports: [CommonModule, FormsModule, AdminNavbarComponent, RouterLink],
+  styleUrls: ['./reports.component.css'],
+  templateUrl: './reports.component.html',
 })
 export class ReportsComponent implements OnInit {
-  summary = { students: 0, companies: 0, jobs: 0, applications: 0 };
+  summary = { totalStudents: 0, totalCompanies: 0, totalJobs: 0, totalApplications: 0, selectedCount: 0, openJobs: 0 };
+  students: any[] = [];
+  companies: any[] = [];
+  jobs: any[] = [];
+  applications: any[] = [];
+
   loading = true;
   errorMsg = '';
+  activeTab: 'students' | 'companies' | 'jobs' | 'applications' = 'students';
 
-  constructor(
-    private adminService: AdminService
-  ) {}
+  studentFilter = '';
+  companyFilter = '';
+  jobFilter = '';
+  applicationFilter = '';
+
+  showFilter = false;
+  activeFilters = {
+    // Student filters
+    department: '',
+    year: '',
+    cgpaRange: '',
+    skills: '',
+    // Company filters
+    location: '',
+    // Job filters
+    jobType: '',
+    jobStatus: '',
+    // Application filters
+    appStatus: ''
+  };
+
+  departments: string[] = [];
+  years: string[] = [];
+  locations: string[] = [];
+  jobTypes: string[] = [];
+  jobStatuses: string[] = [];
+  appStatuses: string[] = [];
+
+  constructor(private adminService: AdminService) { }
 
   ngOnInit(): void {
+    this.loadAll();
+  }
+
+  loadAll(): void {
+    this.loading = true;
+    let pending = 4;
+    const done = () => { if (--pending === 0) this.extractFilterOptions(); };
+
     this.adminService.getReportSummary().subscribe({
       next: (res: any) => {
-        this.summary = res || { students: 0, companies: 0, jobs: 0, applications: 0 };
-        this.loading = false;
+        this.summary = res || this.summary;
       },
-      error: () => {
-        this.errorMsg = 'Failed to load report metrics.';
-        this.loading = false;
-      }
+      error: () => { this.errorMsg = 'Failed to load summary metrics.'; }
     });
+
+    this.adminService.getStudents().subscribe({
+      next: (res: any[]) => { this.students = res || []; done(); },
+      error: () => { done(); }
+    });
+
+    this.adminService.getCompanies().subscribe({
+      next: (res: any[]) => { this.companies = res || []; done(); },
+      error: () => { done(); }
+    });
+
+    this.adminService.getJobs().subscribe({
+      next: (res: any[]) => { this.jobs = res || []; done(); },
+      error: () => { done(); }
+    });
+
+    this.adminService.getApplications().subscribe({
+      next: (res: any[]) => { this.applications = res || []; done(); },
+      error: () => { done(); }
+    });
+  }
+
+  extractFilterOptions(): void {
+    // Students
+    this.departments = [...new Set(this.students.map(s => s.department).filter(Boolean))].sort();
+    this.years = [...new Set(this.students.map(s => s.year).filter(Boolean))].sort();
+
+    // Companies
+    this.locations = [...new Set(this.companies.map(c => c.location).filter(Boolean))].sort();
+
+    // Jobs
+    this.jobTypes = [...new Set(this.jobs.map(j => j.type).filter(Boolean))].sort();
+    this.jobStatuses = [...new Set(this.jobs.map(j => j.status).filter(Boolean))].sort();
+
+    // Applications
+    this.appStatuses = [...new Set(this.applications.map(a => a.status).filter(Boolean))].sort();
+
+    this.loading = false;
+  }
+
+  toggleFilter(): void {
+    this.showFilter = !this.showFilter;
+  }
+
+  resetFilters(): void {
+    this.activeFilters = {
+      department: '', year: '', cgpaRange: '', skills: '',
+      location: '', jobType: '', jobStatus: '', appStatus: ''
+    };
+    this.studentFilter = '';
+    this.companyFilter = '';
+    this.jobFilter = '';
+    this.applicationFilter = '';
+  }
+
+  parseSkills(skills: any): string[] {
+    if (!skills) return [];
+    if (Array.isArray(skills)) return skills;
+    return String(skills).split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  getCgpaBadge(cgpa: any): string {
+    const num = parseFloat(cgpa);
+    if (isNaN(num)) return 'badge-gray';
+    if (num >= 9.0) return 'badge badge-green';
+    if (num >= 7.0) return 'badge badge-blue';
+    if (num >= 5.0) return 'badge badge-orange';
+    return 'badge badge-red';
+  }
+
+  setTab(tab: 'students' | 'companies' | 'jobs' | 'applications'): void {
+    this.activeTab = tab;
+  }
+
+  get placementRate(): string {
+    if (!this.summary.totalApplications) return '0%';
+    return ((this.summary.selectedCount / this.summary.totalApplications) * 100).toFixed(1) + '%';
+  }
+
+  get filteredStudents(): any[] {
+    const q = this.studentFilter.toLowerCase();
+
+    return this.students.filter(s => {
+      // Basic search
+      const matchesSearch = !q ||
+        s.name?.toLowerCase().includes(q) ||
+        s.email?.toLowerCase().includes(q) ||
+        s.department?.toLowerCase().includes(q);
+
+      if (!matchesSearch) return false;
+
+      // Advanced filters
+      if (this.activeFilters.department && s.department !== this.activeFilters.department) return false;
+      if (this.activeFilters.year && s.year !== this.activeFilters.year) return false;
+
+      if (this.activeFilters.cgpaRange) {
+        const cgpa = parseFloat(s.cgpa);
+        if (isNaN(cgpa)) return false;
+        if (this.activeFilters.cgpaRange === '9+' && cgpa < 9.0) return false;
+        if (this.activeFilters.cgpaRange === '7-9' && (cgpa < 7.0 || cgpa >= 9.0)) return false;
+        if (this.activeFilters.cgpaRange === '5-7' && (cgpa < 5.0 || cgpa >= 7.0)) return false;
+        if (this.activeFilters.cgpaRange === '1-5' && cgpa >= 5.0) return false;
+      }
+
+      if (this.activeFilters.skills) {
+        const filterSkills = this.activeFilters.skills.toLowerCase().split(',').map(ss => ss.trim());
+        const studentSkills = this.parseSkills(s.skills).map(ss => ss.toLowerCase());
+        if (!filterSkills.some(fs => studentSkills.some(ss => ss.includes(fs)))) return false;
+      }
+
+      return true;
+    });
+  }
+
+  get filteredCompanies(): any[] {
+    const q = this.companyFilter.toLowerCase();
+    return this.companies.filter(c => {
+      const matchesSearch = !q ||
+        c.name?.toLowerCase().includes(q) ||
+        c.email?.toLowerCase().includes(q) ||
+        c.location?.toLowerCase().includes(q);
+
+      if (!matchesSearch) return false;
+
+      // Advanced filters
+      if (this.activeFilters.location && c.location !== this.activeFilters.location) return false;
+
+      return true;
+    });
+  }
+
+  get filteredJobs(): any[] {
+    const q = this.jobFilter.toLowerCase();
+    return this.jobs.filter(j => {
+      const matchesSearch = !q ||
+        j.title?.toLowerCase().includes(q) ||
+        j.companyId?.name?.toLowerCase().includes(q) ||
+        j.type?.toLowerCase().includes(q) ||
+        j.status?.toLowerCase().includes(q);
+
+      if (!matchesSearch) return false;
+
+      // Advanced filters
+      if (this.activeFilters.jobType && j.type !== this.activeFilters.jobType) return false;
+      if (this.activeFilters.jobStatus && j.status !== this.activeFilters.jobStatus) return false;
+
+      return true;
+    });
+  }
+
+  get filteredApplications(): any[] {
+    const q = this.applicationFilter.toLowerCase();
+    return this.applications.filter(a => {
+      const matchesSearch = !q ||
+        a.studentName?.toLowerCase().includes(q) ||
+        a.jobTitle?.toLowerCase().includes(q) ||
+        a.companyName?.toLowerCase().includes(q) ||
+        a.status?.toLowerCase().includes(q);
+
+      if (!matchesSearch) return false;
+
+      // Advanced filters
+      if (this.activeFilters.appStatus && a.status !== this.activeFilters.appStatus) return false;
+
+      return true;
+    });
+  }
+
+  getStatusClass(status: string): string {
+    switch (status?.toLowerCase()) {
+      case 'selected': return 'badge badge-green';
+      case 'rejected': return 'badge badge-red';
+      case 'interview': return 'badge badge-blue';
+      case 'applied': return 'badge badge-gray';
+      case 'open': return 'badge badge-green';
+      case 'closed': return 'badge badge-red';
+      default: return 'badge badge-gray';
+    }
+  }
+
+  exportCSV(): void {
+    let csv = '';
+    let filename = '';
+
+    if (this.activeTab === 'students') {
+      filename = 'students_report.csv';
+      csv = 'Name,Email,Department,Year,CGPA\n';
+      csv += this.filteredStudents.map(s =>
+        `"${s.name || ''}","${s.email || ''}","${s.department || ''}","${s.year || ''}","${s.cgpa ?? ''}"`
+      ).join('\n');
+    } else if (this.activeTab === 'companies') {
+      filename = 'companies_report.csv';
+      csv = 'Company Name,HR Name,Email,Phone,Location\n';
+      csv += this.filteredCompanies.map(c =>
+        `"${c.name || ''}","${c.hrName || ''}","${c.email || ''}","${c.phone || ''}","${c.location || ''}"`
+      ).join('\n');
+    } else if (this.activeTab === 'jobs') {
+      filename = 'jobs_report.csv';
+      csv = 'Title,Company,Type,Package/Stipend,Status,Last Date\n';
+      csv += this.filteredJobs.map(j =>
+        `"${j.title || ''}","${j.companyId?.name || ''}","${j.type || ''}","${j.packageOrStipend || ''}","${j.status || ''}","${j.lastDate ? new Date(j.lastDate).toLocaleDateString() : ''}"`
+      ).join('\n');
+    } else {
+      filename = 'applications_report.csv';
+      csv = 'Student,Email,Job,Company,Status,Applied Date\n';
+      csv += this.filteredApplications.map(a =>
+        `"${a.studentName || ''}","${a.studentEmail || ''}","${a.jobTitle || ''}","${a.companyName || ''}","${a.status || ''}","${a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : ''}"`
+      ).join('\n');
+    }
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }

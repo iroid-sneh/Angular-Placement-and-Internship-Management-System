@@ -5,6 +5,7 @@ const Job = require('../models/Job');
 const Application = require('../models/Application');
 const { buildApplicationViews } = require('../utils/applicationView');
 const { closeExpiredJobs } = require('../utils/jobStatus');
+const { deleteCompanyCascade, deleteStudentCascade } = require('../utils/cascadeDelete');
 
 const getStudents = async (req, res) => {
   try {
@@ -14,10 +15,15 @@ const getStudents = async (req, res) => {
     const result = students.map((student) => {
       const p = profileMap.get(student._id.toString());
       return {
+        _id: student._id,
         id: student._id,
         name: student.name,
         email: student.email,
         isActive: student.isActive,
+        department: p?.department || '',
+        year: p?.yearOrSemester || '',
+        cgpa: p?.cgpa ?? null,
+        resumeUrl: p?.resumeUrl || '',
         profile: p ? {
           enrollmentNumber: p.enrollmentNumber,
           department: p.department,
@@ -37,14 +43,10 @@ const getStudents = async (req, res) => {
 
 const deleteStudent = async (req, res) => {
   try {
-    const { id } = req.params;
-    const student = await User.findOne({ _id: id, role: 'student' });
-    if (!student) {
+    const deletedStudent = await deleteStudentCascade(req.params.id);
+    if (!deletedStudent) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
-    await Student.deleteOne({ userId: student._id });
-    await Application.deleteMany({ studentId: student._id });
-    await User.deleteOne({ _id: student._id });
     return res.status(200).json({ success: true, message: 'Student deleted successfully' });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to delete student', error: error.message });
@@ -77,7 +79,17 @@ const createCompany = async (req, res) => {
 const getCompanies = async (req, res) => {
   try {
     const companies = await Company.find({}).sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, data: companies });
+    const normalizedCompanies = companies.map((company) => ({
+      _id: company._id,
+      id: company._id,
+      name: company.name,
+      hrName: company.hrName,
+      email: company.email,
+      phone: company.phone,
+      location: company.location,
+      userId: company.userId || null,
+    }));
+    return res.status(200).json({ success: true, data: normalizedCompanies });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to fetch companies', error: error.message });
   }
@@ -105,15 +117,10 @@ const updateCompany = async (req, res) => {
 
 const deleteCompany = async (req, res) => {
   try {
-    const { id } = req.params;
-    const company = await Company.findById(id);
-    if (!company) {
+    const deletedCompany = await deleteCompanyCascade(req.params.id);
+    if (!deletedCompany) {
       return res.status(404).json({ success: false, message: 'Company not found' });
     }
-    const jobs = await Job.find({ companyId: company._id });
-    await Application.deleteMany({ jobId: { $in: jobs.map((job) => job._id) } });
-    await Job.deleteMany({ companyId: company._id });
-    await Company.deleteOne({ _id: company._id });
     return res.status(200).json({ success: true, message: 'Company deleted successfully' });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to delete company', error: error.message });

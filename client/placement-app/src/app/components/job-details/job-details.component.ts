@@ -3,11 +3,12 @@ import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StudentService } from '../../services/student.service';
 import { AuthService } from '../../services/auth.service';
+import { ConfirmDialogComponent } from '../shared/confirm-dialog.component';
 
 @Component({
   selector: 'app-job-details',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ConfirmDialogComponent],
   template: `
     <!-- Top Navigation Area -->
     <nav class="glass-panel nav-header">
@@ -114,6 +115,15 @@ import { AuthService } from '../../services/auth.service';
       <div class="spinner"></div>
       <p>Loading Job Details...</p>
     </div>
+
+    <app-confirm-dialog
+      [open]="showApplyConfirm"
+      title="Submit Application?"
+      message="Make sure your profile and resume are up to date before sending this application."
+      confirmLabel="Submit Application"
+      (confirm)="confirmApply()"
+      (cancel)="showApplyConfirm = false">
+    </app-confirm-dialog>
   `,
   styles: [`
     .nav-header { padding: 0.75rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; background: var(--bg-secondary) !important; border-bottom: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
@@ -193,6 +203,7 @@ export class JobDetailsComponent implements OnInit {
   alreadyApplied = false;
   successMsg = '';
   errorMsg = '';
+  showApplyConfirm = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -248,21 +259,24 @@ export class JobDetailsComponent implements OnInit {
   }
 
   applyForJob(): void {
-    if (confirm('Are you sure you want to apply for this position? Make sure your profile and resume are up to date!')) {
-      this.applying = true;
-      this.studentService.applyToJob(this.jobId).subscribe({
-        next: () => {
-          this.successMsg = 'Application submitted successfully!';
-          this.applying = false;
-          this.alreadyApplied = true;
-        },
-        error: (err: any) => {
-          this.errorMsg = err.error?.message || 'Failed to apply. Check your eligibility or if you already applied.';
-          this.applying = false;
-          setTimeout(() => this.errorMsg = '', 4000);
-        }
-      });
-    }
+    this.showApplyConfirm = true;
+  }
+
+  confirmApply(): void {
+    this.showApplyConfirm = false;
+    this.applying = true;
+    this.studentService.applyToJob(this.jobId).subscribe({
+      next: () => {
+        this.successMsg = 'Application submitted successfully!';
+        this.applying = false;
+        this.alreadyApplied = true;
+      },
+      error: (err: any) => {
+        this.errorMsg = err.error?.message || 'Failed to apply. Check your eligibility or if you already applied.';
+        this.applying = false;
+        setTimeout(() => this.errorMsg = '', 4000);
+      }
+    });
   }
 
   goBack(): void {

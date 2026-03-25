@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { StudentService } from '../../services/student.service';
 import { AuthService } from '../../services/auth.service';
+import { ConfirmDialogComponent } from '../shared/confirm-dialog.component';
 
 @Component({
   selector: 'app-student-jobs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ConfirmDialogComponent],
   template: `
     <!-- Top Navigation Area -->
     <nav class="glass-panel nav-header">
@@ -83,6 +84,15 @@ import { AuthService } from '../../services/auth.service';
       <div class="spinner"></div>
       <p>Loading Jobs...</p>
     </div>
+
+    <app-confirm-dialog
+      [open]="showResumeWarning"
+      title="Apply Without Resume?"
+      message="You have not uploaded a resume yet. Companies may ignore incomplete applications. Do you still want to continue?"
+      confirmLabel="Apply Anyway"
+      (confirm)="confirmResumeWarning()"
+      (cancel)="cancelResumeWarning()">
+    </app-confirm-dialog>
   `,
   styles: [`
     .nav-header { padding: 0.75rem 0; margin-bottom: 2rem; position: sticky; top: 0; z-index: 50; background: var(--bg-secondary) !important; border-bottom: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
@@ -179,6 +189,8 @@ export class StudentJobsComponent implements OnInit {
   errorMsg = '';
   loading = true;
   applyingId: string | null = null;
+  pendingJobId: string | null = null;
+  showResumeWarning = false;
 
   constructor(
     private studentService: StudentService,
@@ -231,11 +243,31 @@ export class StudentJobsComponent implements OnInit {
 
   applyToJob(jobId: string): void {
     if (!this.hasResume) {
-      if (!confirm('You have not uploaded a resume. Companies may not consider applications without a resume. Continue anyway?')) {
-        return;
-      }
+      this.pendingJobId = jobId;
+      this.showResumeWarning = true;
+      return;
     }
-    
+
+    this.submitApplication(jobId);
+  }
+
+  confirmResumeWarning(): void {
+    if (!this.pendingJobId) {
+      return;
+    }
+
+    const jobId = this.pendingJobId;
+    this.pendingJobId = null;
+    this.showResumeWarning = false;
+    this.submitApplication(jobId);
+  }
+
+  cancelResumeWarning(): void {
+    this.pendingJobId = null;
+    this.showResumeWarning = false;
+  }
+
+  submitApplication(jobId: string): void {
     this.applyingId = jobId;
     this.studentService.applyToJob(jobId).subscribe({
       next: () => {

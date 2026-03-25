@@ -1,1 +1,380 @@
-<p>reports works!</p>
+<app-admin-navbar></app-admin-navbar>
+
+<div class="container main-content" *ngIf="!loading">
+
+  <!-- Hero Header -->
+  <div class="hero-card glass-panel">
+    <div>
+      <h1 class="page-title">System Activity Reports</h1>
+      <p class="page-subtitle">Comprehensive view of students, companies, jobs and applications.</p>
+    </div>
+    <button class="btn-primary export-btn" (click)="exportCSV()">⬇ Export CSV</button>
+  </div>
+
+  <div class="message error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <!-- Summary Metric Cards -->
+  <div class="stats-grid">
+    <div class="metric-card blue-card">
+      <div class="metric-icon">👤</div>
+      <div class="metric-body">
+        <span class="metric-value">{{ summary.totalStudents }}</span>
+        <span class="metric-label">Students</span>
+      </div>
+    </div>
+    <div class="metric-card purple-card">
+      <div class="metric-icon">🏢</div>
+      <div class="metric-body">
+        <span class="metric-value">{{ summary.totalCompanies }}</span>
+        <span class="metric-label">Companies</span>
+      </div>
+    </div>
+    <div class="metric-card orange-card">
+      <div class="metric-icon">💼</div>
+      <div class="metric-body">
+        <span class="metric-value">{{ summary.totalJobs }}</span>
+        <span class="metric-label">Total Jobs</span>
+      </div>
+    </div>
+    <div class="metric-card sky-card">
+      <div class="metric-icon">🟢</div>
+      <div class="metric-body">
+        <span class="metric-value">{{ summary.openJobs }}</span>
+        <span class="metric-label">Open Jobs</span>
+      </div>
+    </div>
+    <div class="metric-card teal-card">
+      <div class="metric-icon">📄</div>
+      <div class="metric-body">
+        <span class="metric-value">{{ summary.totalApplications }}</span>
+        <span class="metric-label">Applications</span>
+      </div>
+    </div>
+    <div class="metric-card green-card">
+      <div class="metric-icon">🎓</div>
+      <div class="metric-body">
+        <span class="metric-value">{{ summary.selectedCount }}</span>
+        <span class="metric-label">Selected ({{ placementRate }})</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tabs-bar glass-panel">
+    <button class="tab-btn" [class.active]="activeTab === 'students'" (click)="setTab('students')">
+      👤 Students
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'companies'" (click)="setTab('companies')">
+      🏢 Companies
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'jobs'" (click)="setTab('jobs')">
+      💼 Jobs
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'applications'" (click)="setTab('applications')">
+      📄 Applications
+    </button>
+  </div>
+
+  <!-- Tab Content Panels -->
+  <div class="table-card glass-panel">
+
+    <!-- Students Tab -->
+    <div *ngIf="activeTab === 'students'">
+      <div class="table-header flex-nowrap">
+        <div class="header-left">
+          <h2 class="section-title">All Students</h2>
+          <p class="section-subtitle">Total matching: {{ filteredStudents.length }}</p>
+        </div>
+        <div class="header-actions">
+          <div class="search-wrapper">
+            <input class="search-input-large" type="text" placeholder="Search by name, email, dept…" [(ngModel)]="studentFilter" />
+          </div>
+          <button class="btn-filter" (click)="toggleFilter()" [title]="'Toggle Filters'">
+            <span class="filter-icon">🔻</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Advanced Filter Panel (Students) -->
+      <div class="filter-panel glass-panel" *ngIf="showFilter">
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label>Department</label>
+            <select [(ngModel)]="activeFilters.department">
+              <option value="">All Departments</option>
+              <option *ngFor="let d of departments" [value]="d">{{ d }}</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Year / Semester</label>
+            <select [(ngModel)]="activeFilters.year">
+              <option value="">All Years</option>
+              <option *ngFor="let y of years" [value]="y">{{ y }}</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>CGPA Range</label>
+            <select [(ngModel)]="activeFilters.cgpaRange">
+              <option value="">Any CGPA</option>
+              <option value="9+">9.0+</option>
+              <option value="7-9">7.0 - 9.0</option>
+              <option value="5-7">5.0 - 7.0</option>
+              <option value="1-5">Below 5.0</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Skills</label>
+            <input type="text" placeholder="e.g. Python, Java" [(ngModel)]="activeFilters.skills" />
+          </div>
+        </div>
+        <div class="filter-footer">
+          <button class="btn-link" (click)="resetFilters()">Reset All</button>
+          <button class="btn-primary-sm" (click)="showFilter = false">Apply Filters</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Department</th>
+              <th>Year</th>
+              <th>CGPA</th>
+              <th>Skills</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of filteredStudents; let i = index">
+              <td class="row-num">{{ i + 1 }}</td>
+              <td><strong>{{ s.name }}</strong></td>
+              <td class="text-muted">{{ s.email }}</td>
+              <td>{{ s.department || '—' }}</td>
+              <td>{{ s.year || '—' }}</td>
+              <td><span [class]="getCgpaBadge(s.cgpa)">{{ s.cgpa ?? '—' }}</span></td>
+              <td>
+                <div class="skill-tags">
+                  <span class="skill-tag" *ngFor="let skill of parseSkills(s.skills)">{{ skill }}</span>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredStudents.length === 0">
+              <td colspan="7" class="empty-row">No students found matching your criteria.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Companies Tab -->
+    <div *ngIf="activeTab === 'companies'">
+      <div class="table-header flex-nowrap">
+        <div class="header-left">
+          <h2 class="section-title">All Companies</h2>
+          <p class="section-subtitle">Total matching: {{ filteredCompanies.length }}</p>
+        </div>
+        <div class="header-actions">
+          <div class="search-wrapper">
+            <input class="search-input-large" type="text" placeholder="Search by name, email, location…" [(ngModel)]="companyFilter" />
+          </div>
+          <button class="btn-filter" (click)="toggleFilter()" [title]="'Toggle Filters'">
+            <span class="filter-icon">🔻</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Advanced Filter Panel (Companies) -->
+      <div class="filter-panel glass-panel" *ngIf="showFilter">
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label>Location</label>
+            <select [(ngModel)]="activeFilters.location">
+              <option value="">All Locations</option>
+              <option *ngFor="let loc of locations" [value]="loc">{{ loc }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-footer">
+          <button class="btn-link" (click)="resetFilters()">Reset All</button>
+          <button class="btn-primary-sm" (click)="showFilter = false">Apply Filters</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Company</th>
+              <th>HR Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Location</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of filteredCompanies; let i = index">
+              <td class="row-num">{{ i + 1 }}</td>
+              <td><strong>{{ c.name }}</strong></td>
+              <td>{{ c.hrName }}</td>
+              <td class="text-muted">{{ c.email }}</td>
+              <td>{{ c.phone }}</td>
+              <td>{{ c.location }}</td>
+            </tr>
+            <tr *ngIf="filteredCompanies.length === 0">
+              <td colspan="6" class="empty-row">No companies found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Jobs Tab -->
+    <div *ngIf="activeTab === 'jobs'">
+      <div class="table-header flex-nowrap">
+        <div class="header-left">
+          <h2 class="section-title">All Job Postings</h2>
+          <p class="section-subtitle">Total matching: {{ filteredJobs.length }}</p>
+        </div>
+        <div class="header-actions">
+          <div class="search-wrapper">
+            <input class="search-input-large" type="text" placeholder="Search by title, company, type…" [(ngModel)]="jobFilter" />
+          </div>
+          <button class="btn-filter" (click)="toggleFilter()" [title]="'Toggle Filters'">
+            <span class="filter-icon">🔻</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Advanced Filter Panel (Jobs) -->
+      <div class="filter-panel glass-panel" *ngIf="showFilter">
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label>Job Type</label>
+            <select [(ngModel)]="activeFilters.jobType">
+              <option value="">Any Type</option>
+              <option *ngFor="let t of jobTypes" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Status</label>
+            <select [(ngModel)]="activeFilters.jobStatus">
+              <option value="">Any Status</option>
+              <option *ngFor="let s of jobStatuses" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-footer">
+          <button class="btn-link" (click)="resetFilters()">Reset All</button>
+          <button class="btn-primary-sm" (click)="showFilter = false">Apply Filters</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Company</th>
+              <th>Type</th>
+              <th>Package / Stipend</th>
+              <th>Last Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let j of filteredJobs; let i = index">
+              <td class="row-num">{{ i + 1 }}</td>
+              <td><strong>{{ j.title }}</strong></td>
+              <td>{{ j.companyId?.name || '—' }}</td>
+              <td>{{ j.type }}</td>
+              <td>{{ j.packageOrStipend }}</td>
+              <td class="text-muted">{{ j.lastDate | date:'dd MMM yyyy' }}</td>
+              <td><span [class]="getStatusClass(j.status)">{{ j.status }}</span></td>
+            </tr>
+            <tr *ngIf="filteredJobs.length === 0">
+              <td colspan="7" class="empty-row">No jobs found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Applications Tab -->
+    <div *ngIf="activeTab === 'applications'">
+      <div class="table-header flex-nowrap">
+        <div class="header-left">
+          <h2 class="section-title">All Applications</h2>
+          <p class="section-subtitle">Total matching: {{ filteredApplications.length }}</p>
+        </div>
+        <div class="header-actions">
+          <div class="search-wrapper">
+            <input class="search-input-large" type="text" placeholder="Search by student, job, company, status…" [(ngModel)]="applicationFilter" />
+          </div>
+          <button class="btn-filter" (click)="toggleFilter()" [title]="'Toggle Filters'">
+            <span class="filter-icon">🔻</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Advanced Filter Panel (Applications) -->
+      <div class="filter-panel glass-panel" *ngIf="showFilter">
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label>Application Status</label>
+            <select [(ngModel)]="activeFilters.appStatus">
+              <option value="">Any Status</option>
+              <option *ngFor="let s of appStatuses" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-footer">
+          <button class="btn-link" (click)="resetFilters()">Reset All</button>
+          <button class="btn-primary-sm" (click)="showFilter = false">Apply Filters</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student</th>
+              <th>Email</th>
+               <th>Job</th>
+              <th>Company</th>
+              <th>Applied On</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of filteredApplications; let i = index">
+              <td class="row-num">{{ i + 1 }}</td>
+              <td><strong>{{ a.studentName }}</strong></td>
+              <td class="text-muted">{{ a.studentEmail }}</td>
+              <td>{{ a.jobTitle }}</td>
+              <td>{{ a.companyName }}</td>
+              <td class="text-muted">{{ a.appliedAt | date:'dd MMM yyyy' }}</td>
+              <td><span [class]="getStatusClass(a.status)">{{ a.status }}</span></td>
+            </tr>
+            <tr *ngIf="filteredApplications.length === 0">
+              <td colspan="7" class="empty-row">No applications found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+  <!-- end table-card -->
+
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" class="loading-state">
+  <div class="spinner"></div>
+  <p>Loading Reports Data…</p>
+</div>
