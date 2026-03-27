@@ -1,4 +1,5 @@
 const Job = require('../models/Job');
+const Application = require('../models/Application');
 
 const startOfToday = () => {
   const today = new Date();
@@ -40,8 +41,20 @@ const closeExpiredJobs = async (filter = {}) => {
   );
 };
 
+const expireInterviews = async (filter = {}) => {
+  await Application.updateMany(
+    {
+      ...filter,
+      status: 'Interview Scheduled',
+      interviewDate: { $ne: null, $lt: startOfToday() },
+    },
+    { $set: { status: 'Pending', interviewDate: null } }
+  );
+};
+
 module.exports = {
   closeExpiredJobs,
   normalizeDeadline,
   validateFutureDeadline,
+  expireInterviews,
 };

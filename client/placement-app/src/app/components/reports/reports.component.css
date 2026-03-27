@@ -302,6 +302,16 @@
   color: #475569;
 }
 
+.badge-purple {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.badge-orange {
+  background: #fffbeb;
+  color: #d97706;
+}
+
 /* Error */
 .message {
   padding: 0.85rem 1rem;

@@ -4,7 +4,7 @@ const Application = require('../models/Application');
 const Company = require('../models/Company');
 const fs = require('fs');
 const path = require('path');
-const { closeExpiredJobs } = require('../utils/jobStatus');
+const { closeExpiredJobs, expireInterviews } = require('../utils/jobStatus');
 
 const getStudentProfile = async (req, res) => {
   try {
@@ -133,6 +133,7 @@ const applyToJob = async (req, res) => {
 const getMyApplications = async (req, res) => {
   try {
     await closeExpiredJobs();
+    await expireInterviews({ studentId: req.user.id });
     const applications = await Application.find({ studentId: req.user.id })
       .populate({
         path: 'jobId',

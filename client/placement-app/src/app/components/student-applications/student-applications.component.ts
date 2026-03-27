@@ -59,13 +59,13 @@ import { AuthService } from '../../services/auth.service';
                 </td>
                 <td class="text-muted">{{ (app.appliedAt || app.createdAt) | date:'mediumDate' }}</td>
                 <td class="text-muted">
-                  <span *ngIf="app.interviewDate">{{ app.interviewDate | date:'medium' }}</span>
-                  <span *ngIf="!app.interviewDate">-</span>
+                  <span *ngIf="app.interviewDate && app.status !== 'Pending'">{{ app.interviewDate | date:'medium' }}</span>
+                  <span *ngIf="!app.interviewDate || app.status === 'Pending'">-</span>
                 </td>
                 <td>
                   <span class="badge" [ngClass]="{
                     'badge-teal': app.status === 'Accepted' || app.status === 'Selected',
-                    'badge-orange': app.status === 'pending' || app.status === 'Applied',
+                    'badge-orange': app.status === 'pending' || app.status === 'Applied' || app.status === 'Pending',
                     'badge-purple': app.status === 'Shortlisted',
                     'badge-blue': app.status === 'Interview Scheduled',
                     'badge-danger': app.status === 'Rejected'

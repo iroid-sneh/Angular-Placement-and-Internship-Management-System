@@ -3,12 +3,13 @@ const Job = require('../models/Job');
 const Application = require('../models/Application');
 const User = require('../models/User');
 const { buildApplicationViews } = require('../utils/applicationView');
-const { closeExpiredJobs, validateFutureDeadline } = require('../utils/jobStatus');
+const { closeExpiredJobs, validateFutureDeadline, expireInterviews } = require('../utils/jobStatus');
 
 const allowedApplicationStatuses = [
   'Applied',
   'Shortlisted',
   'Interview Scheduled',
+  'Pending',
   'Accepted',
   'Selected',
   'Rejected',
@@ -78,6 +79,7 @@ const getCompanyApplicants = async (req, res) => {
     }
     await closeExpiredJobs({ companyId: company._id });
     const jobs = await Job.find({ companyId: company._id }).select('_id');
+    await expireInterviews({ jobId: { $in: jobs.map((job) => job._id) } });
     const applications = await Application.find({ jobId: { $in: jobs.map((job) => job._id) } })
       .populate('studentId', 'name email')
       .populate({

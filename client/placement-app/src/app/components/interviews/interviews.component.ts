@@ -133,7 +133,14 @@ export class InterviewsComponent implements OnInit {
     this.adminService.getApplications().subscribe({
       next: (res: any) => {
         const apps = Array.isArray(res) ? res : res.applications || [];
-        this.interviews = apps.filter((a: any) => a.status === 'Interview Scheduled');
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        this.interviews = apps.filter((a: any) => {
+          if (a.status !== 'Interview Scheduled') return false;
+          if (!a.interviewDate) return false;
+          const interviewDate = new Date(a.interviewDate);
+          return interviewDate >= now;
+        });
         this.loading = false;
       },
       error: () => {

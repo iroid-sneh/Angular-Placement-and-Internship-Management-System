@@ -4,7 +4,7 @@ const Company = require('../models/Company');
 const Job = require('../models/Job');
 const Application = require('../models/Application');
 const { buildApplicationViews } = require('../utils/applicationView');
-const { closeExpiredJobs } = require('../utils/jobStatus');
+const { closeExpiredJobs, expireInterviews } = require('../utils/jobStatus');
 const { deleteCompanyCascade, deleteStudentCascade } = require('../utils/cascadeDelete');
 
 const getStudents = async (req, res) => {
@@ -23,6 +23,7 @@ const getStudents = async (req, res) => {
         department: p?.department || '',
         year: p?.yearOrSemester || '',
         cgpa: p?.cgpa ?? null,
+        skills: p?.skills || '',
         resumeUrl: p?.resumeUrl || '',
         profile: p ? {
           enrollmentNumber: p.enrollmentNumber,
@@ -30,7 +31,7 @@ const getStudents = async (req, res) => {
           yearOrSemester: p.yearOrSemester,
           phone: p.phone,
           cgpa: p.cgpa,
-          skills: p.skills || [],
+          skills: p.skills || '',
           resumeUrl: p.resumeUrl || '',
         } : null,
       };
@@ -201,6 +202,7 @@ const deleteJob = async (req, res) => {
 const getApplications = async (req, res) => {
   try {
     await closeExpiredJobs();
+    await expireInterviews();
     const applications = await Application.find({})
       .populate('studentId', 'name email')
       .populate({

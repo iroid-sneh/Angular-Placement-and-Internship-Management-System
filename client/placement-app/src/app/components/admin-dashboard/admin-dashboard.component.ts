@@ -313,8 +313,15 @@ export class AdminDashboardComponent implements OnInit {
   loadInterviews(): void {
     this.adminService.getApplications().subscribe({
       next: (apps: any[]) => {
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
         this.scheduledInterviews = apps
-          .filter(a => a.status?.toLowerCase() === 'interview' || a.status === 'Interview Scheduled')
+          .filter(a => {
+            const isScheduled = a.status?.toLowerCase() === 'interview' || a.status === 'Interview Scheduled';
+            if (!isScheduled) return false;
+            const interviewDate = new Date(a.interviewDate || a.createdAt);
+            return interviewDate >= now;
+          })
           .map(a => ({
             studentName: a.studentName || a.student?.name || 'Student',
             jobTitle: a.jobTitle || a.job?.title || 'Job',

@@ -170,6 +170,7 @@ export class ApplicationsComponent implements OnInit {
     if (status === 'Rejected') return 'badge-danger';
     if (status === 'Interview Scheduled') return 'badge-blue';
     if (status === 'Shortlisted') return 'badge-purple';
+    if (status === 'Pending') return 'badge-orange';
     return 'badge-orange';
   }
 }

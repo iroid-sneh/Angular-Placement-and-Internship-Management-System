@@ -63,6 +63,9 @@ import { CompanyNavbarComponent } from '../shared/company-navbar.component';
                 <td>
                   <span class="badge" [ngClass]="getStatusClass(app.status)">{{ getStatusLabel(app.status) }}</span>
                   <div class="text-xs text-muted mt-1" *ngIf="app.interviewDate">Interview: {{ app.interviewDate | date:'medium' }}</div>
+                  <div class="interview-expired-notice" *ngIf="app.status === 'Pending'">
+                    Interview date has passed. Please update candidate status.
+                  </div>
                 </td>
                 <td class="actions-cell">
                   <div class="dropdown-wrap">
@@ -179,6 +182,7 @@ import { CompanyNavbarComponent } from '../shared/company-navbar.component';
     .badge-orange { background: #fffbeb; color: #d97706; border: 1px solid #f59e0b40; }
     .badge-purple { background: #eef2ff; color: #4f46e5; border: 1px solid #6366f140; }
     .badge-blue { background: #eff6ff; color: #2563eb; border: 1px solid #3b82f640; }
+    .interview-expired-notice { font-size: 0.7rem; color: #d97706; margin-top: 0.2rem; font-weight: 600; background: #fffbeb; padding: 0.2rem 0.5rem; border-radius: 6px; border: 1px solid #f59e0b40; }
     .actions-cell { position: relative; }
     .dropdown-wrap { position: relative; display: inline-block; }
     .menu-trigger { padding: 0.55rem 0.9rem; border-radius: 10px; border: 1px solid var(--border-color); background: white; font-weight: 600; color: var(--text-secondary); }
@@ -324,6 +328,9 @@ export class CompanyApplicantsComponent implements OnInit {
     }
     if (status === 'Shortlisted') {
       return 'badge-purple';
+    }
+    if (status === 'Pending') {
+      return 'badge-orange';
     }
     return 'badge-orange';
   }

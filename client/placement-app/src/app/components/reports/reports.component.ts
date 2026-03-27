@@ -125,7 +125,7 @@ export class ReportsComponent implements OnInit {
 
   parseSkills(skills: any): string[] {
     if (!skills) return [];
-    if (Array.isArray(skills)) return skills;
+    if (Array.isArray(skills)) return skills.filter(Boolean);
     return String(skills).split(',').map(s => s.trim()).filter(Boolean);
   }
 
@@ -239,9 +239,13 @@ export class ReportsComponent implements OnInit {
   getStatusClass(status: string): string {
     switch (status?.toLowerCase()) {
       case 'selected': return 'badge badge-green';
+      case 'accepted': return 'badge badge-green';
       case 'rejected': return 'badge badge-red';
+      case 'interview scheduled': return 'badge badge-blue';
       case 'interview': return 'badge badge-blue';
       case 'applied': return 'badge badge-gray';
+      case 'shortlisted': return 'badge badge-purple';
+      case 'pending': return 'badge badge-orange';
       case 'open': return 'badge badge-green';
       case 'closed': return 'badge badge-red';
       default: return 'badge badge-gray';
@@ -254,9 +258,9 @@ export class ReportsComponent implements OnInit {
 
     if (this.activeTab === 'students') {
       filename = 'students_report.csv';
-      csv = 'Name,Email,Department,Year,CGPA\n';
+      csv = 'Name,Email,Department,Year,CGPA,Skills\n';
       csv += this.filteredStudents.map(s =>
-        `"${s.name || ''}","${s.email || ''}","${s.department || ''}","${s.year || ''}","${s.cgpa ?? ''}"`
+        `"${s.name || ''}","${s.email || ''}","${s.department || ''}","${s.year || ''}","${s.cgpa ?? ''}","${this.parseSkills(s.skills).join(', ')}"`
       ).join('\n');
     } else if (this.activeTab === 'companies') {
       filename = 'companies_report.csv';
